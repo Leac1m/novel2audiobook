@@ -6,20 +6,29 @@
 mod books;
 mod builds;
 mod chapters;
+mod conversion_log;
 mod db;
+mod diagnostics;
 mod error;
 mod fs;
 mod jobs;
+mod logging;
 mod paths;
 mod settings;
 mod snapshot;
 
 pub use books::{Book, SourceInfo, hash_file};
 pub use builds::M4bBuild;
+pub use conversion_log::{ConversionLog, Level, conversion_log_path};
 pub use db::Store;
+pub use diagnostics::{Diagnostics, RuntimeState, RuntimeStatus, redact_home};
 pub use error::StoreError;
 pub use fs::atomic_write;
 pub use jobs::{Job, JobItem};
+pub use logging::{
+    LogConfig, LogGuard, Stage, build_subscriber, fields as log_fields, init_logging, log_files,
+    work_span,
+};
 pub use paths::{AppDirs, DATA_DIR_ENV};
 pub use rusqlite;
 pub use settings::keys as setting_keys;
