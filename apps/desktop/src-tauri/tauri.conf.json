@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "novel2audiobook",
-  "version": "0.1.0",
   "identifier": "app.novel2audiobook.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",

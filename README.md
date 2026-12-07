@@ -4,7 +4,7 @@ A desktop application for Windows and Linux that converts EPUB novels into
 audiobooks with Piper text-to-speech. It produces individual MP3 chapter files
 and a chaptered M4B.
 
-**Status:** planning finished; implementation has not started yet (see `docs/plan.md`).
+**Status:** feature-complete on Linux and untested on Windows. The desktop UI has only been checked in automated tests, not driven by hand yet. See `docs/acceptance.md` for what is and is not demonstrated, `docs/user-guide.md` to use it, and `docs/plan.md` for task status.
 
 ## Documentation
 
@@ -16,6 +16,9 @@ and a chaptered M4B.
 | [`docs/design.md`](docs/design.md) | Design direction: look, layout, screens, copy, keyboard |
 | [`docs/decisions.md`](docs/decisions.md) | Architecture decision records, resolving the PRD's open questions |
 | [`docs/plan.md`](docs/plan.md) | Task backlog with dependencies and status |
+| [`docs/acceptance.md`](docs/acceptance.md) | V1 criteria with evidence and open items |
+| [`docs/user-guide.md`](docs/user-guide.md) | Using the app, troubleshooting, known limitations |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Licences of dependencies and downloaded tools |
 | [`CLAUDE.md`](CLAUDE.md) | Working agreement for coding sessions |
 
 ## Stack

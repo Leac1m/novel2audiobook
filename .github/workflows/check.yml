@@ -41,3 +41,6 @@ jobs:
           cargo test -p n2a-audio --test real_ffmpeg -- --ignored
           cargo test -p n2a-app --test speech_pipeline -- --ignored
           cargo test -p n2a-cli --test convert -- --ignored --test-threads=1
+      - name: Third-party notices are current and every licence is acceptable
+        if: matrix.os == 'ubuntu-latest'
+        run: python3 scripts/gen-notices.py --check
