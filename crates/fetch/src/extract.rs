@@ -123,9 +123,19 @@ fn make_symlink(_: &Path, _: &Path) -> io::Result<()> {
 
 /// Extract a `.tar.gz` into `dest` (created if needed).
 pub fn extract_tar_gz(archive: &Path, dest: &Path, limits: ExtractLimits) -> Result<()> {
-    std::fs::create_dir_all(dest).map_err(|e| io_err(dest, e))?;
     let f = File::open(archive).map_err(|e| io_err(archive, e))?;
-    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(f));
+    extract_tar(flate2::read::GzDecoder::new(f), dest, limits)
+}
+
+/// Extract a `.tar.xz` into `dest` (created if needed).
+pub fn extract_tar_xz(archive: &Path, dest: &Path, limits: ExtractLimits) -> Result<()> {
+    let f = File::open(archive).map_err(|e| io_err(archive, e))?;
+    extract_tar(xz2::read::XzDecoder::new(f), dest, limits)
+}
+
+fn extract_tar<R: Read>(reader: R, dest: &Path, limits: ExtractLimits) -> Result<()> {
+    std::fs::create_dir_all(dest).map_err(|e| io_err(dest, e))?;
+    let mut tar = tar::Archive::new(reader);
     let mut budget = Budget {
         limits,
         entries: 0,
@@ -358,6 +368,28 @@ mod tests {
             extract_tar_gz(&a, &d.path().join("o2"), few),
             Err(FetchError::ArchiveTooLarge(_))
         ));
+    }
+
+    #[test]
+    fn extracts_tar_xz() {
+        let d = tempfile::tempdir().expect("dir");
+        let a = d.path().join("a.tar.xz");
+        let enc = xz2::write::XzEncoder::new(File::create(&a).expect("create"), 1);
+        let mut b = tar::Builder::new(enc);
+        let mut h = tar::Header::new_gnu();
+        h.set_size(5);
+        h.set_mode(0o755);
+        h.set_entry_type(tar::EntryType::Regular);
+        b.append_data(&mut h, "top/bin/ffmpeg", &b"hello"[..])
+            .expect("append");
+        b.into_inner().expect("finish").finish().expect("xz");
+        extract_tar_xz(&a, &d.path().join("out"), ExtractLimits::default()).expect("extract");
+        assert_eq!(
+            std::fs::read(d.path().join("out/top/bin/ffmpeg")).expect("read"),
+            b"hello"
+        );
+        std::fs::write(&a, b"not xz").expect("write");
+        assert!(extract_tar_xz(&a, &d.path().join("o2"), ExtractLimits::default()).is_err());
     }
 
     #[test]

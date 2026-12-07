@@ -7,7 +7,7 @@ mod extract;
 pub use download::{
     CancelToken, Checksums, DownloadOptions, Fetched, Progress, download, get_if_changed,
 };
-pub use extract::{ExtractLimits, extract_tar_gz, extract_zip};
+pub use extract::{ExtractLimits, extract_tar_gz, extract_tar_xz, extract_zip};
 
 use std::path::PathBuf;
 use thiserror::Error;
