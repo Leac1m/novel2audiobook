@@ -11,9 +11,12 @@
   },
   "app": {
     "windows": [
-      { "title": "novel2audiobook", "width": 1200, "height": 800, "minWidth": 960, "minHeight": 600 }
+      { "title": "novel2audiobook", "width": 1200, "height": 800, "minWidth": 1024, "minHeight": 680 }
     ],
-    "security": { "csp": "default-src 'self'; img-src 'self' data: asset:; style-src 'self' 'unsafe-inline'" }
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'",
+      "assetProtocol": { "enable": true, "scope": ["$DATA/novel2audiobook/**"] }
+    }
   },
   "bundle": { "active": true, "targets": "all", "icon": ["icons/icon.png", "icons/icon.ico"] }
 }
