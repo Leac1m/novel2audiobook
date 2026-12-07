@@ -406,3 +406,54 @@ fn illegal_commands_are_rejected_and_reorder_works() {
         status(&r, &j2) == JobStatus::Completed && status(&r, &j3) == JobStatus::Completed
     });
 }
+
+#[test]
+fn stop_after_current_book_pauses_the_queue_before_the_next_book() {
+    let r = rig();
+    let (m1, _, _) = map(&r.world, &["a", "b"], &[true, true]);
+    let (m2, _, _) = map(&r.world, &["c"], &[true]);
+    r.engine.set_stop_after_current(true);
+    assert!(r.engine.stop_after_current());
+    let j1 = enqueue(&r, &m1);
+    let j2 = enqueue(&r, &m2);
+    wait("first book done", || {
+        status(&r, &j1) == JobStatus::Completed
+    });
+    wait("queue paused", || r.engine.queue_paused().is_some());
+    assert!(!r.engine.stop_after_current(), "the request is used up");
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(
+        status(&r, &j2),
+        JobStatus::Queued,
+        "the next book did not start"
+    );
+    r.engine.resume_queue();
+    wait("second book", || status(&r, &j2) == JobStatus::Completed);
+}
+
+#[test]
+fn reordering_changes_which_queued_book_runs_first() {
+    let r = rig();
+    let (m1, _, _) = map(&r.world, &["[[SLOW]] a"], &[true]);
+    let (m2, _, _) = map(&r.world, &["second"], &[true]);
+    let (m3, _, _) = map(&r.world, &["third"], &[true]);
+    let j1 = enqueue(&r, &m1);
+    wait("first running", || status(&r, &j1) == JobStatus::Running);
+    let j2 = enqueue(&r, &m2);
+    let j3 = enqueue(&r, &m3);
+    r.engine.reorder(j3.id, 1).expect("reorder");
+    r.engine.pause(j1.id).expect("pause");
+    wait("all done", || {
+        status(&r, &j2) == JobStatus::Completed && status(&r, &j3) == JobStatus::Completed
+    });
+    let order: Vec<String> = r
+        .world
+        .renders
+        .lock()
+        .expect("lock")
+        .iter()
+        .map(|(t, _)| t.clone())
+        .collect();
+    let pos = |t: &str| order.iter().position(|x| x.contains(t)).expect("rendered");
+    assert!(pos("third") < pos("second"), "{order:?}");
+}

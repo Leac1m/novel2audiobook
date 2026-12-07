@@ -53,8 +53,10 @@ pub struct SetupDto {
     pub ffmpeg: FfmpegDto,
     pub voice_dirs: Vec<String>,
     pub last_voice: Option<String>,
-    /// `standard` or `high`.
+    /// `standard`, `high` or `custom`.
     pub preset: String,
+    pub custom_mp3_kbps: u32,
+    pub custom_aac_kbps: u32,
     pub settings: SpeechSettingsDto,
     pub installed_voice_count: u32,
     pub output_root: Option<String>,
@@ -148,6 +150,8 @@ pub struct JobItemDto {
 #[ts(export)]
 pub struct QueueDto {
     pub jobs: Vec<JobDto>,
+    /// The queue will pause when the running book finishes.
+    pub stop_after_current: bool,
     /// Set while the whole queue is stopped (for example after a restart or a missing engine).
     pub paused_reason: Option<String>,
 }

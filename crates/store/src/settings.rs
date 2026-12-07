@@ -11,6 +11,8 @@ pub mod keys {
     pub const LAST_VOICE: &str = "last_voice";
     pub const SPEECH_SETTINGS: &str = "speech_settings";
     pub const AUDIO_PRESET: &str = "audio_preset";
+    /// `[mp3 kbit/s, aac kbit/s]` used when the preset is `custom`.
+    pub const AUDIO_CUSTOM: &str = "audio_custom";
     pub const OUTPUT_ROOT: &str = "output_root";
     pub const PIPER_MODE: &str = "piper_mode";
     pub const FFMPEG_PATH: &str = "ffmpeg_path";

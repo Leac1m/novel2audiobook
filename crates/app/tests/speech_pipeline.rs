@@ -46,6 +46,11 @@ fn choices_are_remembered_across_restarts() {
     );
     assert!((sp.speech_settings().expect("speech").speed - 1.25).abs() < 1e-6);
     assert_eq!(sp.audio_preset().expect("preset"), PresetName::High);
+    assert_eq!(sp.preset_name().expect("name"), "high");
+    sp.set_custom_kbps(96, 5000).expect("custom");
+    sp.set_audio_preset(PresetName::Custom).expect("preset");
+    assert_eq!(sp.preset_name().expect("name"), "custom:96:320");
+    assert_eq!(sp.preset().expect("preset").mp3_kbps, 96);
     assert_eq!(sp.custom_voice_dirs().expect("dirs").len(), 1);
     assert!(matches!(
         sp.piper_mode().expect("mode"),

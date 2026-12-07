@@ -67,15 +67,8 @@ pub enum PiperMode {
 pub enum PresetName {
     Standard,
     High,
-}
-
-impl PresetName {
-    pub fn preset(self) -> Preset {
-        match self {
-            PresetName::Standard => Preset::STANDARD,
-            PresetName::High => Preset::HIGH,
-        }
-    }
+    /// Bitrates from the `audio_custom` setting.
+    Custom,
 }
 
 pub struct Speech<'a> {
@@ -360,6 +353,45 @@ impl<'a> Speech<'a> {
             .unwrap_or(PresetName::Standard))
     }
 
+    /// `(mp3, aac)` kbit/s for the custom preset (clamped to a sane range).
+    pub fn custom_kbps(&self) -> Result<(u32, u32)> {
+        let v: Option<(u32, u32)> = self.store.get_setting(setting_keys::AUDIO_CUSTOM)?;
+        let (a, b) = v.unwrap_or((64, 64));
+        Ok((a.clamp(32, 320), b.clamp(32, 320)))
+    }
+
+    pub fn set_custom_kbps(&self, mp3: u32, aac: u32) -> Result<()> {
+        self.store.set_setting(
+            setting_keys::AUDIO_CUSTOM,
+            &(mp3.clamp(32, 320), aac.clamp(32, 320)),
+        )?;
+        Ok(())
+    }
+
+    /// The encoder preset for the chosen quality.
+    pub fn preset(&self) -> Result<Preset> {
+        Ok(match self.audio_preset()? {
+            PresetName::Standard => Preset::STANDARD,
+            PresetName::High => Preset::HIGH,
+            PresetName::Custom => {
+                let (mp3_kbps, aac_kbps) = self.custom_kbps()?;
+                Preset { mp3_kbps, aac_kbps }
+            }
+        })
+    }
+
+    /// The name stored in a job (`standard`, `high` or `custom:<mp3>:<aac>`).
+    pub fn preset_name(&self) -> Result<String> {
+        Ok(match self.audio_preset()? {
+            PresetName::Standard => "standard".into(),
+            PresetName::High => "high".into(),
+            PresetName::Custom => {
+                let (a, b) = self.custom_kbps()?;
+                format!("custom:{a}:{b}")
+            }
+        })
+    }
+
     pub fn set_audio_preset(&self, p: PresetName) -> Result<()> {
         self.store.set_setting(setting_keys::AUDIO_PRESET, &p)?;
         Ok(())
@@ -403,7 +435,7 @@ impl<'a> Speech<'a> {
             voice: &voice.voice_ref(),
             text,
             speech: &speech,
-            preset: self.audio_preset()?.preset(),
+            preset: self.preset()?,
             tags: Tags {
                 title: title.to_string(),
                 album: "Sample".into(),

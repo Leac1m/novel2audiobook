@@ -3,6 +3,10 @@ import type { JobDto } from "./JobDto";
 
 export type QueueDto = { jobs: Array<JobDto>, 
 /**
+ * The queue will pause when the running book finishes.
+ */
+stop_after_current: boolean, 
+/**
  * Set while the whole queue is stopped (for example after a restart or a missing engine).
  */
 paused_reason: string | null, };

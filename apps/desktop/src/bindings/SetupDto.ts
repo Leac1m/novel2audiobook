@@ -10,6 +10,6 @@ export type SetupDto = {
  */
 piper_mode: string, custom_exe: string | null, managed: ManagedRuntimeDto, health: HealthDto, ffmpeg: FfmpegDto, voice_dirs: Array<string>, last_voice: string | null, 
 /**
- * `standard` or `high`.
+ * `standard`, `high` or `custom`.
  */
-preset: string, settings: SpeechSettingsDto, installed_voice_count: number, output_root: string | null, };
+preset: string, custom_mp3_kbps: number, custom_aac_kbps: number, settings: SpeechSettingsDto, installed_voice_count: number, output_root: string | null, };

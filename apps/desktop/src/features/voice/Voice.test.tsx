@@ -15,6 +15,8 @@ const setup = (over: Partial<SetupDto> = {}): SetupDto => ({
   voice_dirs: [],
   last_voice: 'en_US-lessac-low',
   preset: 'standard',
+  custom_mp3_kbps: 64,
+  custom_aac_kbps: 64,
   settings: {
     speed: 1,
     sentence_pause: 0.2,

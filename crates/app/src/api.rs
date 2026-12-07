@@ -250,12 +250,14 @@ impl AppService {
                 .map(|p| p.display().to_string())
                 .collect(),
             last_voice: sp.last_voice().map_err(speech_err)?,
-            preset: if sp.audio_preset().map_err(speech_err)? == PresetName::High {
-                "high"
-            } else {
-                "standard"
+            preset: match sp.audio_preset().map_err(speech_err)? {
+                PresetName::Standard => "standard",
+                PresetName::High => "high",
+                PresetName::Custom => "custom",
             }
             .into(),
+            custom_mp3_kbps: sp.custom_kbps().map_err(speech_err)?.0,
+            custom_aac_kbps: sp.custom_kbps().map_err(speech_err)?.1,
             settings: dto_settings(&sp.speech_settings().map_err(speech_err)?),
             installed_voice_count: sp.installed_voices().map_err(speech_err)?.len() as u32,
             output_root: self
@@ -342,14 +344,30 @@ impl AppService {
         self.speech_setup()
     }
 
-    pub fn set_audio_preset(&self, preset: &str) -> Res<SetupDto> {
-        let p = if preset == "high" {
-            PresetName::High
-        } else {
-            PresetName::Standard
+    pub fn set_audio_preset(&self, preset: &str, mp3_kbps: u32, aac_kbps: u32) -> Res<SetupDto> {
+        let p = match preset {
+            "high" => PresetName::High,
+            "custom" => PresetName::Custom,
+            _ => PresetName::Standard,
         };
-        self.speech().set_audio_preset(p).map_err(speech_err)?;
+        let sp = self.speech();
+        if p == PresetName::Custom {
+            sp.set_custom_kbps(mp3_kbps, aac_kbps).map_err(speech_err)?;
+        }
+        sp.set_audio_preset(p).map_err(speech_err)?;
         self.speech_setup()
+    }
+
+    /// Pause the queue once the running book is finished (or the next one, if idle).
+    pub fn set_stop_after_current(&self, on: bool) {
+        self.engine().set_stop_after_current(on);
+    }
+
+    /// Move a waiting or running job to a new place in the queue.
+    pub fn move_job(&self, id: &str, new_index: u32) -> Res<()> {
+        self.engine()
+            .reorder(parse_job(id)?, new_index as usize)
+            .map_err(job_err)
     }
 
     // ---- Voices ----
@@ -540,6 +558,7 @@ impl AppService {
         let jobs = self.engine().jobs().map_err(job_err)?;
         Ok(QueueDto {
             jobs: jobs.iter().map(|j| self.job_dto(j)).collect::<Res<_>>()?,
+            stop_after_current: self.engine().stop_after_current(),
             paused_reason: self.engine().queue_paused(),
         })
     }
@@ -561,18 +580,14 @@ impl AppService {
             .with_book(id)
         })?;
         let profile = profile_for(store, voice_key.as_deref()).map_err(speech_err)?;
-        let preset = if self.speech().audio_preset().map_err(speech_err)? == PresetName::High {
-            "high"
-        } else {
-            "standard"
-        };
+        let preset = self.speech().preset_name().map_err(speech_err)?;
         let job = self
             .engine()
             .enqueue(EnqueueRequest {
                 book_id: id,
                 map: &o.map,
                 profile,
-                preset: preset.into(),
+                preset,
                 output_dir: dir,
             })
             .map_err(|e| job_err(e).with_book(id))?;

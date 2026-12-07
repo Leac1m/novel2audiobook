@@ -1,4 +1,4 @@
-import { AlertTriangle, Pause, Play, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -64,7 +64,17 @@ function Failures({ job }: { job: JobDto }) {
   )
 }
 
-function JobRow({ job, onCancel }: { job: JobDto; onCancel: (j: JobDto) => void }) {
+function JobRow({
+  job,
+  onCancel,
+  index,
+  count,
+}: {
+  job: JobDto
+  onCancel: (j: JobDto) => void
+  index: number
+  count: number
+}) {
   const act = useJobAction()
   const live = useJobsUi((s) => s.progress[job.id])
   const b = jobBadge(job.status)
@@ -100,6 +110,28 @@ function JobRow({ job, onCancel }: { job: JobDto; onCancel: (j: JobDto) => void 
           <Button size="sm" onClick={() => run(() => ipc.resumeJob(job.id))}>
             <Play /> Resume
           </Button>
+        )}
+        {isActive(job.status) && count > 1 && (
+          <span className="flex">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Move ${job.book_title} up`}
+              disabled={index === 0}
+              onClick={() => run(() => ipc.moveJob(job.id, index - 1))}
+            >
+              <ArrowUp />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Move ${job.book_title} down`}
+              disabled={index === count - 1}
+              onClick={() => run(() => ipc.moveJob(job.id, index + 1))}
+            >
+              <ArrowDown />
+            </Button>
+          </span>
         )}
         {isActive(job.status) && (
           <Button size="sm" variant="ghost" onClick={() => onCancel(job)}>
@@ -148,6 +180,7 @@ export function QueuePage() {
     (j) => j.interrupted && j.status === 'paused' && !dismissed.has(j.id),
   )
   const shown = jobs.filter((j) => inTab(j, tab))
+  const activeIds = jobs.filter((j) => isActive(j.status)).map((j) => j.id)
   const resumeQueue = () => act.mutate(() => ipc.resumeQueue())
 
   return (
@@ -200,6 +233,20 @@ export function QueuePage() {
             </Button>
           </div>
         )}
+        {activeIds.length > 0 && (
+          <label className="flex w-fit items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={data?.stop_after_current ?? false}
+              onChange={(e) => {
+                const on = e.target.checked
+                act.mutate(() => ipc.setStopAfterCurrent(on))
+              }}
+              className="size-4 accent-[var(--primary)]"
+            />
+            Stop after the current book
+          </label>
+        )}
         <div role="tablist" aria-label="Filter" className="flex gap-1 border-b border-border">
           {TABS.map((t) => (
             <button
@@ -228,7 +275,13 @@ export function QueuePage() {
         ) : (
           <ul className="space-y-3" aria-label="Conversions">
             {shown.map((j) => (
-              <JobRow key={j.id} job={j} onCancel={setCancelling} />
+              <JobRow
+                key={j.id}
+                job={j}
+                onCancel={setCancelling}
+                index={activeIds.indexOf(j.id)}
+                count={activeIds.length}
+              />
             ))}
           </ul>
         )}

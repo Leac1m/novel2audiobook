@@ -34,7 +34,34 @@ impl JobProfile {
 pub fn preset_from_name(name: &str) -> Preset {
     match name {
         "high" => Preset::HIGH,
+        // `custom:<mp3 kbit/s>:<aac kbit/s>`
+        n if n.starts_with("custom:") => {
+            let mut it = n.split(':').skip(1).map(|v| v.parse::<u32>().ok());
+            match (it.next().flatten(), it.next().flatten()) {
+                (Some(mp3_kbps), Some(aac_kbps)) => Preset {
+                    mp3_kbps: mp3_kbps.clamp(32, 320),
+                    aac_kbps: aac_kbps.clamp(32, 320),
+                },
+                _ => Preset::STANDARD,
+            }
+        }
         _ => Preset::STANDARD,
+    }
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::*;
+
+    #[test]
+    fn presets_parse_and_custom_is_clamped() {
+        assert_eq!(preset_from_name("standard"), Preset::STANDARD);
+        assert_eq!(preset_from_name("high"), Preset::HIGH);
+        let c = preset_from_name("custom:96:80");
+        assert_eq!((c.mp3_kbps, c.aac_kbps), (96, 80));
+        let c = preset_from_name("custom:9999:1");
+        assert_eq!((c.mp3_kbps, c.aac_kbps), (320, 32));
+        assert_eq!(preset_from_name("custom:x"), Preset::STANDARD);
     }
 }
 

@@ -381,17 +381,12 @@ pub fn convert(
             let dir = output_dir_for(&store, &opened.book, out)
                 .context("no output folder: pass --out <folder> or choose one in the app")?;
             let profile = profile_for(&store, voice.as_deref())?;
-            let preset = n2a_app::speech::Speech::new(&store).audio_preset()?;
-            let preset = if preset == n2a_app::speech::PresetName::High {
-                "high"
-            } else {
-                "standard"
-            };
+            let preset = n2a_app::speech::Speech::new(&store).preset_name()?;
             let job = engine.enqueue(EnqueueRequest {
                 book_id: id,
                 map: &opened.map,
                 profile,
-                preset: preset.into(),
+                preset,
                 output_dir: dir.clone(),
             })?;
             println!(

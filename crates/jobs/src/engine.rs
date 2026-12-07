@@ -96,6 +96,8 @@ struct Inner {
     interrupt: Option<Interrupt>,
     token: CancelToken,
     queue_paused: Option<String>,
+    /// Pause the whole queue once the running job ends (JOB-13).
+    stop_after: bool,
     stop: bool,
 }
 
@@ -143,6 +145,7 @@ impl Engine {
                 interrupt: None,
                 token: CancelToken::new(),
                 queue_paused: None,
+                stop_after: false,
                 stop: false,
             }),
             cv: Condvar::new(),
@@ -177,6 +180,15 @@ impl Engine {
         {
             let _ = h.join();
         }
+    }
+
+    /// Ask the queue to pause as soon as the book being converted is finished.
+    pub fn set_stop_after_current(&self, on: bool) {
+        self.core.lock().stop_after = on;
+    }
+
+    pub fn stop_after_current(&self) -> bool {
+        self.core.lock().stop_after
     }
 
     pub fn queue_paused(&self) -> Option<String> {
@@ -454,6 +466,10 @@ fn run_job(core: &Arc<Core>, mut job: Job) {
         core.sink.emit(job_event(&job));
     }
     if let JobEnd::Stopped(reason) = end {
+        g.queue_paused = Some(reason.clone());
+        core.sink.emit(JobEvent::QueuePaused { reason });
+    } else if std::mem::take(&mut g.stop_after) && g.queue_paused.is_none() {
+        let reason = "The queue stopped after the book, as you asked.".to_string();
         g.queue_paused = Some(reason.clone());
         core.sink.emit(JobEvent::QueuePaused { reason });
     }

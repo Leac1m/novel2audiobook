@@ -191,8 +191,25 @@ async fn set_speech_settings(
     blocking(&state, move |s| s.set_speech_settings(settings)).await
 }
 #[tauri::command]
-async fn set_audio_preset(state: State<'_, AppState>, preset: String) -> Res<SetupDto> {
-    blocking(&state, move |s| s.set_audio_preset(&preset)).await
+async fn set_audio_preset(
+    state: State<'_, AppState>,
+    preset: String,
+    mp3_kbps: u32,
+    aac_kbps: u32,
+) -> Res<SetupDto> {
+    blocking(&state, move |s| {
+        s.set_audio_preset(&preset, mp3_kbps, aac_kbps)
+    })
+    .await
+}
+#[tauri::command]
+async fn set_stop_after_current(state: State<'_, AppState>, on: bool) -> Res<()> {
+    state.0.set_stop_after_current(on);
+    Ok(())
+}
+#[tauri::command]
+async fn move_job(state: State<'_, AppState>, job_id: String, new_index: u32) -> Res<()> {
+    blocking(&state, move |s| s.move_job(&job_id, new_index)).await
 }
 #[tauri::command]
 async fn refresh_catalog(state: State<'_, AppState>) -> Res<()> {
@@ -356,6 +373,8 @@ pub fn run() {
             set_voice_dirs,
             set_speech_settings,
             set_audio_preset,
+            set_stop_after_current,
+            move_job,
             refresh_catalog,
             search_catalog,
             installed_voices,

@@ -23,9 +23,11 @@ const job = (over: Partial<JobDto> = {}): JobDto => ({
   queue_pos: 0,
   ...over,
 })
-let q: QueueDto = { jobs: [job()], paused_reason: null }
+let q: QueueDto = { jobs: [job()], stop_after_current: false, paused_reason: null }
 let items: JobItemDto[] = []
 const calls = {
+  move: vi.fn(),
+  stop: vi.fn(),
   pause: vi.fn(),
   resume: vi.fn(),
   cancel: vi.fn(),
@@ -40,6 +42,8 @@ vi.mock('../../lib/ipc', async (orig) => {
       ...real.ipc,
       queue: () => Promise.resolve(q),
       jobItems: () => Promise.resolve(items),
+      moveJob: (...a: unknown[]) => calls.move(...a),
+      setStopAfterCurrent: (...a: unknown[]) => calls.stop(...a),
       pauseJob: (...a: unknown[]) => calls.pause(...a),
       resumeJob: (...a: unknown[]) => calls.resume(...a),
       cancelJob: (...a: unknown[]) => calls.cancel(...a),
@@ -61,7 +65,7 @@ function renderPage() {
   )
 }
 beforeEach(() => {
-  q = { jobs: [job()], paused_reason: null }
+  q = { jobs: [job()], stop_after_current: false, paused_reason: null }
   items = []
   Object.values(calls).forEach((f) => f.mockReset().mockResolvedValue(undefined))
 })
@@ -85,7 +89,11 @@ describe('QueuePage', () => {
   })
 
   it('offers resume or dismiss for an interrupted job', async () => {
-    q = { jobs: [job({ status: 'paused', interrupted: true })], paused_reason: 'The app stopped.' }
+    q = {
+      jobs: [job({ status: 'paused', interrupted: true })],
+      stop_after_current: false,
+      paused_reason: 'The app stopped.',
+    }
     renderPage()
     expect(await screen.findByText(/was interrupted at chapter 4/)).toBeInTheDocument()
     expect(screen.getByText(/All 3 finished chapters are saved/)).toBeInTheDocument()
@@ -98,6 +106,7 @@ describe('QueuePage', () => {
   it('names a runtime problem that paused the queue and resumes it', async () => {
     q = {
       jobs: [job({ status: 'queued' })],
+      stop_after_current: false,
       paused_reason: 'The speech engine could not be found.',
     }
     renderPage()
@@ -109,6 +118,7 @@ describe('QueuePage', () => {
   it('lists failed chapters with reasons and retries one or all', async () => {
     q = {
       jobs: [job({ status: 'completed_with_failures', total: 3, done: 2, failed: 1 })],
+      stop_after_current: false,
       paused_reason: null,
     }
     items = [
@@ -139,6 +149,7 @@ describe('QueuePage', () => {
   it('filters by tab', async () => {
     q = {
       jobs: [job(), job({ id: 'j2', book_title: 'Other', status: 'completed' })],
+      stop_after_current: false,
       paused_reason: null,
     }
     renderPage()
@@ -146,5 +157,22 @@ describe('QueuePage', () => {
     await userEvent.click(screen.getByRole('tab', { name: /Completed/ }))
     expect(screen.queryByText('The Long Road')).toBeNull()
     expect(screen.getByText('Other')).toBeInTheDocument()
+  })
+
+  it('moves a waiting book up and can stop after the current book', async () => {
+    q = {
+      jobs: [
+        job({ id: 'a', book_title: 'First' }),
+        job({ id: 'b', book_title: 'Second', status: 'queued' }),
+      ],
+      stop_after_current: false,
+      paused_reason: null,
+    }
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Move Second up' }))
+    await waitFor(() => expect(calls.move).toHaveBeenCalledWith('b', 0))
+    expect(screen.getByRole('button', { name: 'Move First up' })).toBeDisabled()
+    await userEvent.click(screen.getByLabelText('Stop after the current book'))
+    await waitFor(() => expect(calls.stop).toHaveBeenCalledWith(true))
   })
 })

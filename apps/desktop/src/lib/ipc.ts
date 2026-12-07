@@ -90,7 +90,10 @@ export const ipc = {
   setVoiceDirs: (dirs: string[]) => call<SetupDto>('set_voice_dirs', { dirs }),
   setSpeechSettings: (settings: SpeechSettingsDto) =>
     call<SetupDto>('set_speech_settings', { settings }),
-  setAudioPreset: (preset: string) => call<SetupDto>('set_audio_preset', { preset }),
+  setAudioPreset: (preset: string, mp3Kbps = 64, aacKbps = 64) =>
+    call<SetupDto>('set_audio_preset', { preset, mp3Kbps, aacKbps }),
+  setStopAfterCurrent: (on: boolean) => call<void>('set_stop_after_current', { on }),
+  moveJob: (jobId: string, newIndex: number) => call<void>('move_job', { jobId, newIndex }),
   refreshCatalog: () => call<void>('refresh_catalog'),
   searchCatalog: (query: VoiceQueryDto) => call<CatalogVoiceDto[]>('search_catalog', { query }),
   installedVoices: () => call<InstalledVoiceDto[]>('installed_voices'),

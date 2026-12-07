@@ -328,7 +328,7 @@ then hear a sample and a chapter test.
 
 ### U6b: P1 queue extras
 *PRD JOB-04/13/14, QUALITY-02/03, ADR-009.*
-- [ ] Queue reorder, stop-after-current-book, ETA refinements, Custom audio preset.
+- [x] Queue reorder, stop-after-current-book, ETA refinements, Custom audio preset.
 
 **Done when:** each feature has a test and can be dropped without affecting
 the P0 features.
@@ -581,3 +581,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07 (T2.5): ran `n2a inspect` on a real 342-document web-novel EPUB the user supplied (kept in gitignored `fixtures/private/nine-star.epub`). 342 sections: an untitled section and 'Memories of a Pill God' as front matter (excluded), then Chapters 11 to 350 numbered from their titles, not from filenames. No gaps or duplicates; took under 5 s. Still not listened to or compared against the book by a human.
 - 2026-12-07: U7 partial: Output tab lists the finished MP3s of the latest conversion (name, duration, size, 'File missing' if deleted), plays them in the mini player, opens the folder, and regenerates chosen chapters after a confirmation that names the files. The Tauri `book_output` command widens the asset scope to that one folder so the player can read it. Not done: Build/Rebuild M4B with progress and retryable errors (needs T6.1), and Stale flags (needs T6.2). The 'done when' (build an M4B from the UI) is therefore NOT met; the task checkbox is left unticked.
 - 2026-12-07: U8 done in code and jsdom tests: `/setup` checklist (output folder, FFmpeg, Piper, voice) with expandable options, a sidebar 'Setup n of 4' card until ready, first launch redirects there while incomplete, and a final 'Play a sample' step. Diagnostics (copy, open logs folder) is Settings → Diagnostics. FFmpeg 'Download FFmpeg' uses the managed manifest; real downloads have never run.
+- 2026-12-07: U6b done: queue reorder (up/down; engine `reorder` tested), 'Stop after the current book' (engine flag, pauses the queue with a plain reason, consumed once; engine test), Custom audio preset (`custom:<mp3>:<aac>` stored on the job, clamped 32 to 320, Settings → Audio, CLI uses the same name; parse test), and ETA shows 'Estimating…' until the engine has one (no new estimator written). Note `Preset::HIGH` is 128 kbit/s MP3, so Settings now says so. All can be removed without touching the P0 queue.
