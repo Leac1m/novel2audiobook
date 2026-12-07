@@ -1,0 +1,17 @@
+[package]
+name = "n2a-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "n2a"
+path = "src/main.rs"
+
+[dependencies]
+n2a-app = { path = "../app" }
+anyhow = "1"

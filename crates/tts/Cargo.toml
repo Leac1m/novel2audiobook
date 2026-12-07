@@ -1,0 +1,13 @@
+[package]
+name = "n2a-tts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+n2a-fetch = { path = "../fetch" }
+n2a-core = { path = "../core" }

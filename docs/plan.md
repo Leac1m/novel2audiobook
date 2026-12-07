@@ -32,7 +32,7 @@ the core once its dependencies are done.
 
 | # | ID | Task | Depends on | Milestone | Status |
 |---|----|------|------------|-----------|--------|
-| 1 | T0.1 | Repository scaffold and CI | none | M0 | todo |
+| 1 | T0.1 | Repository scaffold and CI | none | M0 | done |
 | 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | todo |
 | 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | todo |
 | 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | todo |
@@ -84,13 +84,13 @@ the core once its dependencies are done.
 
 ### T0.1: Repository scaffold and CI
 *Refs: architecture §1–2, §13.*
-- [ ] Cargo workspace (edition 2024) with the empty crates `n2a-core, epub, tts, audio, fetch, store, jobs, app, cli, testkit`, each with a `lib.rs` doc comment stating its responsibility and dependency rule.
-- [ ] Tauri 2 app at `apps/desktop` (React + TS + Vite), with `src-tauri` as a workspace member. Product name `novel2audiobook`, identifier `app.novel2audiobook.desktop`.
-- [ ] Tailwind v4 and shadcn/ui initialised. ESLint and Prettier. Vitest with one smoke test.
-- [ ] `rustfmt.toml`, workspace clippy lints (`-D warnings` in CI), `.editorconfig`.
-- [ ] Root `package.json` scripts: `dev` (tauri dev), `check` (fmt check + clippy + cargo test + tsc + eslint + vitest), `bindings` (regenerate ts-rs).
-- [ ] GitHub Actions workflow: the `check` job on `ubuntu-latest` and `windows-latest` (install the Tauri Linux system dependencies on Ubuntu).
-- [ ] Tauri plugins: `dialog`, `opener`, `single-instance`.
+- [x] Cargo workspace (edition 2024) with the empty crates `n2a-core, epub, tts, audio, fetch, store, jobs, app, cli, testkit`, each with a `lib.rs` doc comment stating its responsibility and dependency rule.
+- [x] Tauri 2 app at `apps/desktop` (React + TS + Vite), with `src-tauri` as a workspace member. Product name `novel2audiobook`, identifier `app.novel2audiobook.desktop`.
+- [x] Tailwind v4 and shadcn/ui initialised. ESLint and Prettier. Vitest with one smoke test.
+- [x] `rustfmt.toml`, workspace clippy lints (`-D warnings` in CI), `.editorconfig`.
+- [x] Root `package.json` scripts: `dev` (tauri dev), `check` (fmt check + clippy + cargo test + tsc + eslint + vitest), `bindings` (regenerate ts-rs).
+- [x] GitHub Actions workflow: the `check` job on `ubuntu-latest` and `windows-latest` (install the Tauri Linux system dependencies on Ubuntu).
+- [x] Tauri plugins: `dialog`, `opener`, `single-instance`.
 
 **Done when:** `pnpm dev` opens a window on Linux, `pnpm check` passes
 locally, and the CI workflow is valid YAML that runs the same steps.
@@ -464,3 +464,4 @@ message. Fix bugs as new tasks.
 <!-- Append dated, one-line notes for the next session: deviations, new ADRs, follow-ups, gotchas. -->
 - 2026-12-07: Design direction "The Bindery" added (`design.md`, ADR-023). U-tasks cite their design sections.
 - 2026-12-07: Planning finished. Stack and managed Piper source confirmed by the user (ADR-001, ADR-002). Start with T0.1.
+- 2026-12-07: T0.1 done. `pnpm dev` runs `tauri dev` (root script); `pnpm web` runs Vite alone. TypeScript is pinned to ~6 because typescript-eslint does not support TS 7. shadcn is initialised (`components.json`, `button` added; tokens live in `src/styles/tokens.css`, a stub until U1). The app icon is a placeholder. First cold `cargo check` takes ~7 min (Tauri deps). `pnpm bindings` is a placeholder until ts-rs DTOs exist (A1). CI workflow untested until pushed.

@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+/* Design tokens. Replaced by the full docs/design.md palette in task U1. */
+:root {
+  --background: #fafaf9;
+  --foreground: #1c1917;
+}
+
+.dark {
+  --background: #1c1917;
+  --foreground: #fafaf9;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
