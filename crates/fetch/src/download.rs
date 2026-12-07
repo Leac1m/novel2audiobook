@@ -117,6 +117,9 @@ pub fn get_if_changed(
     }
 }
 
+/// How many times a stalled download is resumed before giving up.
+const MAX_RETRIES: u32 = 8;
+
 fn part_path(dest: &Path) -> PathBuf {
     let mut s = dest.as_os_str().to_owned();
     s.push(".part");
@@ -140,7 +143,21 @@ pub fn download(
         std::fs::create_dir_all(parent).map_err(|e| io(parent, e))?;
     }
     let part = part_path(dest);
-    let result = fetch_to(url, &part, opts, cancel, on_progress);
+    // A stalled or dropped connection is retried, resuming from the bytes already on disk.
+    let _ = std::fs::remove_file(&part);
+    let mut attempt = 0;
+    let result = loop {
+        match fetch_to(url, &part, opts, cancel, on_progress) {
+            Err(FetchError::Network(m)) if attempt < MAX_RETRIES && !cancel.is_cancelled() => {
+                attempt += 1;
+                let _ = m;
+                if !cfg!(test) {
+                    std::thread::sleep(std::time::Duration::from_secs(u64::from(attempt.min(5))));
+                }
+            }
+            other => break other,
+        }
+    };
     match result {
         Ok(()) => std::fs::rename(&part, dest).map_err(|e| {
             let _ = std::fs::remove_file(&part);
@@ -167,20 +184,46 @@ fn fetch_to(
         .timeout_recv_body(Some(std::time::Duration::from_secs(60)))
         .build()
         .into();
-    let resp = agent
-        .get(url)
-        .call()
-        .map_err(|e| FetchError::Network(e.to_string()))?;
+    let mut sha = Sha256::new();
+    let mut md5 = Md5::new();
+    let mut done = 0u64;
+    // Bytes kept from an earlier attempt are hashed again and the download continues after them.
+    let have = std::fs::metadata(part).map(|m| m.len()).unwrap_or(0);
+    let mut req = agent.get(url);
+    if have > 0 {
+        req = req.header("Range", format!("bytes={have}-"));
+    }
+    let resp = req.call().map_err(|e| FetchError::Network(e.to_string()))?;
     let status = resp.status().as_u16();
-    if status != 200 {
+    let resumed = status == 206 && have > 0;
+    if status != 200 && !resumed {
         return Err(FetchError::Status(status));
     }
-    let total = resp
+    let mut file = if resumed {
+        let mut f = File::open(part).map_err(|e| io(part, e))?;
+        let mut b = vec![0u8; 64 * 1024];
+        loop {
+            let n = f.read(&mut b).map_err(|e| io(part, e))?;
+            if n == 0 {
+                break;
+            }
+            sha.update(&b[..n]);
+            md5.update(&b[..n]);
+            done += n as u64;
+        }
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(part)
+            .map_err(|e| io(part, e))?
+    } else {
+        File::create(part).map_err(|e| io(part, e))?
+    };
+    let remaining = resp
         .headers()
         .get("content-length")
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<u64>().ok())
-        .or(opts.checksums.size);
+        .and_then(|v| v.parse::<u64>().ok());
+    let total = remaining.map(|r| r + done).or(opts.checksums.size);
     if let (Some(t), Some(expected)) = (total, opts.checksums.size)
         && t != expected
     {
@@ -193,13 +236,9 @@ fn fetch_to(
     // Never accept more than the expected size (or 2 GiB when unknown).
     let cap = opts.checksums.size.unwrap_or(2 << 30);
     let mut body = resp.into_body().into_reader();
-    let mut file = File::create(part).map_err(|e| io(part, e))?;
-    let mut sha = Sha256::new();
-    let mut md5 = Md5::new();
     let mut buf = vec![0u8; 64 * 1024];
-    let mut done = 0u64;
     on_progress(Progress {
-        downloaded: 0,
+        downloaded: done,
         total,
     });
     loop {
@@ -335,6 +374,62 @@ mod tests {
                 total: Some(200_000)
             })
         );
+        assert!(!part_path(&dest).exists());
+    }
+
+    /// First connection sends half the body and drops; later ones honour Range.
+    fn serve_flaky(body: Vec<u8>) -> String {
+        let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = l.local_addr().expect("addr").port();
+        std::thread::spawn(move || {
+            for (n, conn) in l.incoming().enumerate() {
+                let Ok(mut s) = conn else { return };
+                let mut r = BufReader::new(s.try_clone().expect("clone"));
+                let mut range = 0usize;
+                let mut line = String::new();
+                while r.read_line(&mut line).map(|n| n > 2).unwrap_or(false) {
+                    if let Some(v) = line.to_ascii_lowercase().strip_prefix("range: bytes=") {
+                        range = v.trim().trim_end_matches('-').parse().unwrap_or(0);
+                    }
+                    line.clear();
+                }
+                let rest = &body[range..];
+                let head = if range > 0 {
+                    format!(
+                        "HTTP/1.1 206 Partial Content\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        rest.len()
+                    )
+                } else {
+                    format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        rest.len()
+                    )
+                };
+                let _ = s.write_all(head.as_bytes());
+                let send = if n == 0 { rest.len() / 2 } else { rest.len() };
+                let _ = s.write_all(&rest[..send]);
+            }
+        });
+        format!("http://127.0.0.1:{port}/file.bin")
+    }
+
+    #[test]
+    fn a_dropped_connection_resumes_where_it_stopped() {
+        let body: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
+        let url = serve_flaky(body.clone());
+        let d = tempfile::tempdir().expect("dir");
+        let dest = d.path().join("a.bin");
+        let mut last = 0;
+        download(
+            &url,
+            &dest,
+            &opts(Some(&sha_of(&body))),
+            &CancelToken::new(),
+            &mut |p| last = p.downloaded,
+        )
+        .expect("resumed download");
+        assert_eq!(std::fs::read(&dest).expect("read"), body);
+        assert_eq!(last, body.len() as u64);
         assert!(!part_path(&dest).exists());
     }
 
