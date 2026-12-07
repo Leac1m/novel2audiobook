@@ -31,3 +31,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Install FFmpeg for the integration tests
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get install -y ffmpeg
+      - name: Integration tests that need FFmpeg (fake-piper, real FFmpeg)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo build -p n2a-testkit --bins
+          cargo test -p n2a-audio --test real_ffmpeg -- --ignored
+          cargo test -p n2a-app --test speech_pipeline -- --ignored
+          cargo test -p n2a-cli --test convert -- --ignored --test-threads=1

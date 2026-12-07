@@ -68,6 +68,19 @@ enum Command {
         #[arg(long)]
         no_title: bool,
     },
+    /// Convert a book to MP3 chapters. Ctrl-C pauses; run it again to resume.
+    Convert {
+        /// A library book id (or its start) or an EPUB file.
+        book: String,
+        /// Convert only these chapters, for example `3..7` (numbers as shown by `show`).
+        #[arg(long)]
+        range: Option<String>,
+        #[arg(long)]
+        voice: Option<String>,
+        /// Folder to create the book's folder in (otherwise the book's or the default output folder).
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Print the prepared text of one section (its number in the `chapters` table).
     Text {
         epub: PathBuf,
@@ -79,7 +92,7 @@ enum Command {
     },
 }
 
-fn main() -> Result<()> {
+fn main() -> Result<std::process::ExitCode> {
     let cli = Cli::parse();
     match cli.command {
         Command::Inspect { epub, json } => {
@@ -176,6 +189,14 @@ fn main() -> Result<()> {
                 m.sections.len()
             );
         }
+        Command::Convert {
+            book,
+            range,
+            voice,
+            out,
+        } => {
+            return speech_cmds::convert(&Library::open_default()?, book, range, voice, out);
+        }
         Command::Runtime(c) => speech_cmds::runtime(&Library::open_default()?, c)?,
         Command::Ffmpeg(c) => speech_cmds::ffmpeg(&Library::open_default()?, c)?,
         Command::Voices(c) => speech_cmds::voices(&Library::open_default()?, c)?,
@@ -209,7 +230,7 @@ fn main() -> Result<()> {
             }
         }
     }
-    Ok(())
+    Ok(std::process::ExitCode::SUCCESS)
 }
 
 fn find(text: &str) -> Result<(Library, n2a_app::core::BookId)> {

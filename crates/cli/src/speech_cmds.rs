@@ -292,3 +292,165 @@ pub fn synth(
     println!("{}", path.display());
     Ok(())
 }
+
+/// Print engine events as progress lines.
+struct PrintSink;
+
+impl n2a_app::jobs::JobSink for PrintSink {
+    fn emit(&self, e: n2a_app::jobs::JobEvent) {
+        use n2a_app::jobs::JobEvent;
+        match e {
+            JobEvent::Progress(p) => {
+                let eta = p
+                    .eta_seconds
+                    .map(|s| format!(", about {} left", human_secs(s)))
+                    .unwrap_or_default();
+                println!(
+                    "[{}/{}] {:>3.0}%{eta}  {}",
+                    p.item_index, p.total, p.percent, p.current_title
+                );
+            }
+            JobEvent::JobChanged { status, .. } => {
+                println!("conversion is now {}", status.as_str())
+            }
+            JobEvent::QueuePaused { reason } => println!("PAUSED: {reason}"),
+            JobEvent::QueueResumed | JobEvent::ItemChanged { .. } => {}
+        }
+    }
+}
+
+fn human_secs(s: u64) -> String {
+    if s >= 3600 {
+        format!("{} h {} min", s / 3600, s % 3600 / 60)
+    } else if s >= 60 {
+        format!("{} min", s / 60)
+    } else {
+        format!("{s} s")
+    }
+}
+
+/// Convert a library book (or an EPUB file, imported first) to MP3 chapters.
+/// Ctrl-C pauses; running the command again resumes the paused conversion.
+pub fn convert(
+    lib: &Library,
+    book: String,
+    range: Option<String>,
+    voice: Option<String>,
+    out: Option<PathBuf>,
+) -> Result<std::process::ExitCode> {
+    use n2a_app::convert::{output_dir_for, profile_for, start_engine};
+    use n2a_app::core::{ItemStatus, JobStatus, SelectionOp};
+    use n2a_app::jobs::{EnqueueRequest, ItemError};
+    use n2a_app::library::Edit;
+    use std::process::ExitCode;
+    use std::sync::Arc;
+
+    let id = if book.to_lowercase().ends_with(".epub") && std::path::Path::new(&book).exists() {
+        lib.import_epub(std::path::Path::new(&book))?.book.id
+    } else {
+        lib.find_book(&book)?
+            .with_context(|| format!("no book matches “{book}”"))?
+            .id
+    };
+    if let Some(r) = range {
+        let (a, b) = r
+            .split_once("..")
+            .or_else(|| r.split_once('-'))
+            .context("use a range like 3..7")?;
+        let op = SelectionOp::Range {
+            from_order: a.trim().parse::<u32>()?.saturating_sub(1),
+            to_order: b.trim().parse::<u32>()?.saturating_sub(1),
+        };
+        lib.edit(id, Edit::Select(op))?;
+    }
+    let opened = lib.open_book(id)?;
+    let store = lib.shared_store();
+    let engine = start_engine(store.clone(), Arc::new(PrintSink));
+    let existing = store
+        .jobs_for_book(id)?
+        .into_iter()
+        .find(|j| j.status.is_active());
+    let job_id = match existing {
+        Some(j) if j.status == JobStatus::Queued || j.status == JobStatus::Running => j.id,
+        Some(j) => {
+            engine.resume(j.id)?;
+            println!("resuming the earlier conversion");
+            j.id
+        }
+        None => {
+            let dir = output_dir_for(&store, &opened.book, out)
+                .context("no output folder: pass --out <folder> or choose one in the app")?;
+            let profile = profile_for(&store, voice.as_deref())?;
+            let preset = n2a_app::speech::Speech::new(&store).audio_preset()?;
+            let preset = if preset == n2a_app::speech::PresetName::High {
+                "high"
+            } else {
+                "standard"
+            };
+            let job = engine.enqueue(EnqueueRequest {
+                book_id: id,
+                map: &opened.map,
+                profile,
+                preset: preset.into(),
+                output_dir: dir.clone(),
+            })?;
+            println!(
+                "converting {} selected chapters into {}",
+                opened.map.selected_sections().len(),
+                dir.display()
+            );
+            job.id
+        }
+    };
+
+    let interrupted = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = interrupted.clone();
+    ctrlc::set_handler(move || flag.store(true, std::sync::atomic::Ordering::SeqCst))
+        .context("could not install the Ctrl-C handler")?;
+    let mut paused_sent = false;
+    let status = loop {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let j = store
+            .get_job(job_id)?
+            .context("the conversion disappeared")?;
+        if interrupted.load(std::sync::atomic::Ordering::SeqCst) && !paused_sent {
+            paused_sent = true;
+            println!("pausing…");
+            let _ = engine.pause(job_id);
+        }
+        if !matches!(j.status, JobStatus::Queued | JobStatus::Running)
+            || engine.queue_paused().is_some() && j.status == JobStatus::Paused
+        {
+            break j.status;
+        }
+    };
+    engine.shutdown();
+    let items = store.list_items(job_id)?;
+    let done = items
+        .iter()
+        .filter(|i| i.status == ItemStatus::Completed)
+        .count();
+    println!("{done} of {} chapters done", items.len());
+    for it in items.iter().filter(|i| i.status == ItemStatus::Failed) {
+        let msg = it
+            .last_error
+            .as_deref()
+            .and_then(ItemError::decode)
+            .map(|e| e.message)
+            .unwrap_or_default();
+        println!(
+            "  failed: {} ({msg})",
+            it.file_name
+                .clone()
+                .unwrap_or_else(|| it.section_id.to_string())
+        );
+    }
+    Ok(match status {
+        JobStatus::Completed => ExitCode::SUCCESS,
+        JobStatus::Paused => {
+            println!("paused; run the same command again to resume");
+            ExitCode::from(2)
+        }
+        _ => ExitCode::from(1),
+    })
+}

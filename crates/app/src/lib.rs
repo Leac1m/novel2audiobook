@@ -6,9 +6,11 @@
 pub use n2a_audio as audio;
 pub use n2a_core as core;
 pub use n2a_fetch as fetch;
+pub use n2a_jobs as jobs;
 pub use n2a_tts as tts;
 
 pub mod analyze;
+pub mod convert;
 pub mod dto;
 pub mod events;
 pub mod library;

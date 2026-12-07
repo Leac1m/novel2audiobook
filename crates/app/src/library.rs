@@ -60,7 +60,7 @@ pub struct OpenedBook {
 }
 
 pub struct Library {
-    store: Store,
+    store: std::sync::Arc<Store>,
 }
 
 fn first_text_fingerprint(content: &BookContent, pos: ContentPos) -> String {
@@ -77,7 +77,18 @@ fn first_text_fingerprint(content: &BookContent, pos: ContentPos) -> String {
 
 impl Library {
     pub fn new(store: Store) -> Self {
+        Self {
+            store: std::sync::Arc::new(store),
+        }
+    }
+
+    /// Use a store that other parts of the app (the job engine) also hold.
+    pub fn from_shared(store: std::sync::Arc<Store>) -> Self {
         Self { store }
+    }
+
+    pub fn shared_store(&self) -> std::sync::Arc<Store> {
+        self.store.clone()
     }
 
     /// Open the library in the default data directory (`N2A_DATA_DIR` overrides it).
