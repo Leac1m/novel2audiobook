@@ -2552,7 +2552,10 @@ dependencies = [
  "n2a-core",
  "n2a-epub",
  "n2a-store",
+ "n2a-testkit",
  "n2a-tts",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

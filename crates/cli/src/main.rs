@@ -1,5 +1,7 @@
 //! The `n2a` developer CLI: headless access to every use case. Rule: depends on n2a-app only.
 
+mod speech_cmds;
+
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
@@ -44,6 +46,28 @@ enum Command {
     },
     /// Detect chapters again, discarding your edits.
     Redetect { book: String },
+    /// Manage the speech engine (Piper).
+    #[command(subcommand)]
+    Runtime(speech_cmds::RuntimeCmd),
+    /// Manage FFmpeg.
+    #[command(subcommand)]
+    Ffmpeg(speech_cmds::FfmpegCmd),
+    /// List, search, install and remove voices.
+    #[command(subcommand)]
+    Voices(speech_cmds::VoicesCmd),
+    /// Speak the start of a section with a voice and print the MP3 path (a test of the whole pipeline).
+    Synth {
+        epub: PathBuf,
+        /// Section number as shown by `chapters` (starting at 1).
+        section: usize,
+        /// How much text to speak.
+        #[arg(long, default_value_t = 1000)]
+        chars: usize,
+        #[arg(long)]
+        voice: Option<String>,
+        #[arg(long)]
+        no_title: bool,
+    },
     /// Print the prepared text of one section (its number in the `chapters` table).
     Text {
         epub: PathBuf,
@@ -152,6 +176,23 @@ fn main() -> Result<()> {
                 m.sections.len()
             );
         }
+        Command::Runtime(c) => speech_cmds::runtime(&Library::open_default()?, c)?,
+        Command::Ffmpeg(c) => speech_cmds::ffmpeg(&Library::open_default()?, c)?,
+        Command::Voices(c) => speech_cmds::voices(&Library::open_default()?, c)?,
+        Command::Synth {
+            epub,
+            section,
+            chars,
+            voice,
+            no_title,
+        } => speech_cmds::synth(
+            &Library::open_default()?,
+            epub,
+            section,
+            chars,
+            voice,
+            no_title,
+        )?,
         Command::Text {
             epub,
             section,

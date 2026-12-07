@@ -22,5 +22,6 @@ thiserror = "2.0.21"
 ts-rs = "12.0.1"
 
 [dev-dependencies]
+n2a-store = { path = "../store" }
 n2a-testkit = { path = "../testkit" }
 tempfile = "3.27.0"

@@ -291,6 +291,27 @@ pub fn render_chapters(sections: &[SectionLine]) -> String {
     o
 }
 
+/// The prepared text and title of the section at `order` (1-based as printed by `chapters`).
+pub fn prepared_section(
+    a: &BookAnalysis,
+    order_one_based: usize,
+    announce_title: bool,
+) -> Option<(String, n2a_core::PreparedText)> {
+    let s = a
+        .detection
+        .map
+        .in_output_order()
+        .into_iter()
+        .nth(order_one_based.checked_sub(1)?)?;
+    let t = prepare_text(
+        &a.content,
+        s.range,
+        s.title(),
+        PrepareOptions { announce_title },
+    );
+    Some((s.title().to_string(), t))
+}
+
 /// Prepared text for the section at `order` (1-based as printed by `chapters`), rendered the
 /// way the preview shows it.
 pub fn render_section_text(

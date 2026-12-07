@@ -14,6 +14,7 @@ pub mod keys {
     pub const OUTPUT_ROOT: &str = "output_root";
     pub const PIPER_MODE: &str = "piper_mode";
     pub const FFMPEG_PATH: &str = "ffmpeg_path";
+    pub const CUSTOM_VOICE_DIRS: &str = "custom_voice_dirs";
 }
 
 impl Store {

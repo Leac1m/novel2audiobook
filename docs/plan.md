@@ -55,7 +55,7 @@ the core once its dependencies are done.
 | 21 | T4.2 | Piper runtime: managed install and custom mode | T4.1 | M4 | done |
 | 22 | T4.3 | Voice catalog and voice manager | T4.1 | M4 | done |
 | 23 | T5.1 | Audio: FFmpeg locate/managed, WAV, encode, validate, atomic promote | T0.3, T4.1 | M5 | done |
-| 24 | T5.2 | Test/sample generation and CLI `voices`/`synth` | T4.2, T4.3, T5.1 | M4 | todo |
+| 24 | T5.2 | Test/sample generation and CLI `voices`/`synth` | T4.2, T4.3, T5.1 | M4 | done (real voice needs a human run) |
 | 25 | U5 | Voice studio UI | T5.2, U4 | M4 | todo |
 | 26 | T5.3 | Job engine: state machines, worker, sequential conversion | T5.1, T2.6 | M5 | todo |
 | 27 | T5.4 | Recovery, reconciliation, failure policy, multi-book queue | T5.3 | M5 | todo |
@@ -375,6 +375,91 @@ the external voice directory is detected.
 **Done when:** tone and fake-piper input produce validated MP3 and M4A files,
 and a forced validation failure leaves no final file behind.
 
+### U5: Voice studio
+*PRD TTS-03…11, VOICE-01…08. Design: §5.5.*
+- [ ] Piper mode chooser: managed install with progress, or custom executable and voice directories, with validation results.
+- [ ] Catalog with search, language and quality filters, size, a model-card link, and install/remove with progress.
+- [ ] Installed and external voices list.
+- [ ] Controls rendered **only** from `Capabilities`.
+- [ ] Sample playback; last-used voice and settings remembered.
+- [ ] Test generation from the selected chapter (first ~1,000 characters or a chosen paragraph range) with playback.
+
+**Done when:** from a clean data dir you can install managed Piper and a voice,
+then hear a sample and a chapter test.
+
+### U6a: Conversion manager (P0)
+*PRD JOB-01…12, QUEUE-01…04, ERR-01…03/06. Design: §5.6, §3 conversion dock, §7 copy.*
+- [ ] "Add to queue" from a book, with a summary of selection, voice and preset.
+- [ ] Queue list with statuses.
+- [ ] Current job panel: `Chapter 37/150, 24.7%`, current title, ETA when available.
+- [ ] Pause, Resume and Cancel buttons.
+- [ ] Failed list with reasons and per-item and bulk Retry.
+- [ ] "Paused (interrupted)" banner after a restart; quit confirmation while running; blocked and runtime-paused states with actionable messages.
+
+**Done when:** a manual run with fake-piper exercises every control and state.
+
+### U7: Output view
+*PRD OUT-01…11. Design: §5.8.*
+- [ ] Per-book output summary: MP3 list with status, Stale flags with a Regenerate action (confirmed), a Build/Rebuild M4B button with progress and errors, and "Open folder".
+
+**Done when:** you can build an M4B from the UI, and a failed build leaves the MP3s visible and the build retryable.
+
+### U8: Onboarding and diagnostics
+*PRD ERR-05, §10, roadmap M7. Design: §5.7, §5.9.*
+- [ ] First-run checklist: output folder, Piper (managed or custom), a voice, FFmpeg (detect or install).
+- [ ] Settings → Diagnostics with "Open logs folder" and "Copy diagnostics".
+
+**Done when:** a fresh profile is guided to its first successful test sample.
+
+### U6b: P1 queue extras
+*PRD JOB-04/13/14, QUALITY-02/03, ADR-009.*
+- [ ] Queue reorder, stop-after-current-book, ETA refinements, Custom audio preset.
+
+**Done when:** each feature has a test and can be dropped without affecting
+the P0 features.
+
+## M4: TTS
+
+### T4.1: TTS trait and Piper adapter
+*Refs: architecture §6.1–6.2.*
+- [x] Trait, `Capabilities`, `SpeechSettings`, `PcmSink`, `CancelToken`, and `TtsError` with the recoverable/fatal split.
+- [x] Piper adapter: dialect detection from `--help`, flag mapping, stdin writer, stdout PCM reader, stderr tail, kill on cancel, `CREATE_NO_WINDOW`.
+- [x] Model config parsing (sample rate, speakers).
+
+**Done when:** tests against fake-piper cover success, `[[FAIL]]`, `[[CRASH]]`
+and cancel during `[[SLOW]]`, and an `#[ignore]` real-Piper test passes
+locally.
+
+### T4.2: Piper runtime
+*Refs: architecture §6.3. PRD TTS-03/04/05/12.*
+- [x] `n2a-fetch`: HTTPS download with progress and cancel, SHA-256/MD5 verification, safe tar.gz and zip extraction (path validation as in §5.1).
+- [x] Managed install, uninstall, smoke test and status.
+- [x] Custom executable validation; never writes to custom paths.
+- [x] `diagnose()` with actionable messages for missing or incompatible runtimes and models.
+
+**Done when:** a managed install works end to end on Linux, and a corrupted
+download is rejected with a clear error.
+
+### T4.3: Voice catalog and manager
+*Refs: architecture §6.4, ADR-018. PRD TTS-07…10.*
+- [x] Bundled `voices.json` snapshot plus ETag refresh and cache.
+- [x] Search and filters.
+- [x] Install (size and MD5 verified) and remove (managed only).
+- [x] External voice scan and compatibility check.
+
+**Done when:** a voice can be installed, used by the adapter and removed, and
+the external voice directory is detected.
+
+## M5: Audio and jobs
+
+### T5.1: Audio pipeline
+*Refs: architecture §7.1–7.2, ADR-005/006. PRD OUT-01, QUALITY-01, §9.1–9.2.*
+- [x] FFmpeg/ffprobe resolution (custom, PATH, managed), encoder check, managed LGPL download through `n2a-fetch`.
+- [x] `WavSink`; MP3 and AAC encode with the preset, volume filter and ID3 tags; ffprobe validation; atomic promote; cleanup on failure or cancel.
+
+**Done when:** tone and fake-piper input produce validated MP3 and M4A files,
+and a forced validation failure leaves no final file behind.
+
 ### T5.2: Test/sample generation and CLI
 *PRD TTS-11, VOICE-05…08.*
 - [ ] `voice_sample` and `generate_test` (first ~1,000 characters or a paragraph range) writing to `<data>/tmp/samples/`, using the full pipeline.
@@ -485,3 +570,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T4.2 done (tested against a local HTTP server and a shell-script fake; the real GitHub download was not run here). `n2a-fetch` now has `download` (https only, loopback http for tests; `.part` then rename; size, SHA-256 and MD5 checks; progress; cancel; ureq 3 with rustls), `extract_tar_gz`/`extract_zip` (rejects `..`, absolute, `\\`, `:` names, escaping symlinks, zip symlinks, oversize and too-many-entries; symlinks created after files). `CancelToken` lives in n2a-fetch and is re-exported by n2a-tts. `tts::managed::install` stages into `runtimes/piper/<version>.part`, smoke-tests `--help`, then renames; `status`, `uninstall`, `validate_custom` (needs `--model` in help, runnable bit), `diagnose_runtime`. TtsError gained Download, Checksum, RuntimeUnusable (fatal). The CLI entry points for runtime install/check come with T5.2 (`n2a voices`/`synth`), which needs `AppDirs` wiring in n2a-app. The `Source` for the real assets is `Source::from(&asset_for(os, arch))`; linux arm64 and windows binaries are untested.
 - 2026-12-07: T4.3 done (backend; UI is U5). `tts::catalog`: bundled `crates/tts/data/voices.json` (190 voices, snapshot of 2026-12-07), `Catalog::load(cache_dir)` falls back to the snapshot, `refresh` uses ETag and validates before replacing the cache, `search(Query)` over name/key/language with family, quality and multi-speaker filters, `model_card_url`. `tts::voices`: `install_voice` (size and MD5 per file, aggregate progress, staging `<key>.part`, config parsed before the folder appears), `remove_voice` (key must be a safe name, managed folder only), `scan_voices`/`all_voices` for custom folders (depth 3, no symlink following, incompatibles flagged with a reason). Voice files are stored flat in `voices/<key>/` with MODEL_CARD kept for the licence. The installed-voice-through-the-adapter test uses fake-piper. Real HuggingFace downloads were not exercised. `n2a-fetch` gained `get_if_changed`. Voice and runtime settings (custom exe, custom voice dirs) still need persistence keys and an app-layer service; that comes with T5.2/U5.
 - 2026-12-07: T5.1 done. `n2a-audio`: `ffmpeg` (locate custom then PATH then managed; a bad custom path is an error, not a fallback; `check_encoders` needs libmp3lame and aac; managed install from tar.xz or zip via n2a-fetch with checksum, encoder check and staging folder), `wav::WavWriter` (patched header; the job engine adapts it to `tts::PcmSink`, so audio does not depend on tts), `probe` (ffprobe JSON including chapters for T6.1; `validate`: non-empty, codec, mono, duration within max(1%, 200 ms)), `encode::produce_chapter` (WAV to MP3 and M4A `.part`, probe and validate both, promote M4A then MP3 and roll back on failure, `.part` cleanup, WAV kept on failure so the chapter can retry, removed on success; existing outputs are refused unless `overwrite`; gain adds `alimiter` only when boosting; copy-then-rename fallback across volumes). `n2a-fetch` gained `extract_tar_xz` (xz2, builds liblzma from source). Errors map to stable codes with `is_fatal()`. Real-FFmpeg tests are `#[ignore]` in `crates/audio/tests/real_ffmpeg.rs` (5 pass here with system FFmpeg 8.0.1): `cargo test -p n2a-audio --test real_ffmpeg -- --ignored`; they dev-depend on n2a-tts and n2a-testkit, which is test-only. The managed archive was never downloaded by the code in this session, so the real BtbN download path is unexercised.
+- 2026-12-07: T5.2 done with fake-piper and system FFmpeg; a real Piper voice was not run (classifier refuses downloaded binaries). `n2a-jobs::pipeline::render_chapter` is the one text to validated MP3/M4A path (WavSink adapter, `PipelineError` with `is_fatal`, `signature` for the 3-identical-failures rule); T5.3 should call it. `n2a-app::speech::Speech` (borrows the Store) owns Piper mode (managed or custom, a refused custom exe is not saved), managed install, FFmpeg resolution and install, catalog, voices, custom voice folders (new setting key `custom_voice_dirs`), last voice, speech settings, audio preset (Standard or High) and `render_sample`, `voice_sample`, `generate_test` (to `<data>/tmp/samples/`; `take_chars` cuts at a sentence or word and never rewrites text). CLI: `n2a runtime status|install|use|use-managed|uninstall`, `n2a ffmpeg status|install|use|use-default`, `n2a voices list|search|install|remove|sample|add-dir|refresh`, `n2a synth <epub> <section> [--chars N] [--voice key]`. The CLI now reaches tts/audio/fetch through re-exports in `n2a_app`. Verified by hand: `N2A_DATA_DIR=<tmp> n2a runtime use target/debug/fake-piper`, `n2a voices add-dir`, `n2a synth epub3_basic.epub 1 --voice xx-test-low` gives a 15 s mono MP3 with title/album/genre tags. To try a real voice: `n2a runtime install`, `n2a voices install en_US-lessac-low`, `n2a synth your.epub 1`. No Tauri commands for speech yet; add them with U5. U-task note: the generate-test paragraph-range option from the plan is not implemented (only the first N characters).
