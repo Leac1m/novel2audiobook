@@ -1,0 +1,14 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: Toc
+  0 [ ] FrontMatter #-     "Cover" [0:0..1:0] High ev=toc+heading+pattern:front-matter
+  1 [ ] Copyright   #-     "Copyright" [1:0..2:0] High ev=toc+heading+pattern:copyright
+  2 [ ] Dedication  #-     "Dedication" [2:0..3:0] High ev=toc+heading+pattern:dedication
+  3 [x] Prologue    #-     "Prologue" [3:0..4:0] High ev=toc+heading+pattern:prologue
+  4 [x] Chapter     #1     "Chapter 1" [4:0..5:0] High ev=toc+heading+pattern:chapter-word
+  5 [x] Chapter     #2     "Chapter 2" [5:0..6:0] High ev=toc+heading+pattern:chapter-word
+  6 [x] Epilogue    #-     "Epilogue" [6:0..7:0] High ev=toc+heading+pattern:epilogue
+  7 [ ] AuthorNote  #-     "Author's Note" [7:0..8:0] High ev=toc+heading+pattern:author-note
+  8 [x] Bonus       #-     "Bonus Chapter: The Lost Scene" [8:0..8:5] High ev=toc+heading+pattern:bonus

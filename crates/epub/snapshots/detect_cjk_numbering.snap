@@ -1,0 +1,12 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: Toc
+  0 [x] Chapter     #一     "第一章 开始" [0:0..1:0] High ev=toc+heading+pattern:cjk-chapter
+      ! ShortSection { chars: 19 }
+  1 [x] Chapter     #二     "第二章 旅途" [1:0..2:0] High ev=toc+heading+pattern:cjk-chapter
+      ! ShortSection { chars: 19 }
+  2 [x] Chapter     #十     "第十章 终点" [2:0..2:2] High ev=toc+heading+pattern:cjk-chapter
+      ! ShortSection { chars: 19 }
+      ! NumberGap { after: "二", before: "十" }

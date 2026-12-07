@@ -1,0 +1,17 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: Toc
+  0 [x] Interlude   #-     "Interlude" [0:0..1:0] High ev=toc+heading+pattern:interlude
+      ! DuplicateTitle
+  1 [ ] Unknown     #-     "The Road" [1:0..2:0] Low ev=toc+heading
+      ! LowConfidence
+      ! DuplicateTitle
+  2 [x] Interlude   #-     "Interlude" [2:0..3:0] High ev=toc+heading+pattern:interlude
+      ! DuplicateTitle
+  3 [ ] Unknown     #-     "The Road" [3:0..4:0] Low ev=toc+heading
+      ! LowConfidence
+      ! DuplicateTitle
+  4 [x] Interlude   #-     "Interlude" [4:0..4:5] High ev=toc+heading+pattern:interlude
+      ! DuplicateTitle

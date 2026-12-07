@@ -42,7 +42,7 @@ the core once its dependencies are done.
 | 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | done |
 | 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | in-progress (insta corpus snapshots outstanding) |
 | 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | done |
-| 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | todo |
+| 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | done |
 | 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | todo |
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | todo |
 | 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | todo |
@@ -199,9 +199,9 @@ fixtures resolve to the correct positions.
 
 ### T2.4: Chapter detector
 *Refs: architecture §5.5, ADR-015/019. PRD EPUB-03/07/09, roadmap M2 critical cases.*
-- [ ] Candidates, strategy selection (TOC-driven or heading-driven), title, number and kind rules, the pattern table, default selection, and all the warning types.
-- [ ] `DETECTOR_VERSION`.
-- [ ] `insta` snapshot per corpus fixture showing order, kind, title, number, range, evidence and warnings.
+- [x] Candidates, strategy selection (TOC-driven or heading-driven), title, number and kind rules, the pattern table, default selection, and all the warning types.
+- [x] `DETECTOR_VERSION`.
+- [x] `insta` snapshot per corpus fixture showing order, kind, title, number, range, evidence and warnings.
 
 **Done when:** every roadmap M2 "critical test case" has a snapshot whose
 result is correct (reviewed by hand), and no title or number ever comes from a
@@ -474,3 +474,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T2.2 mostly done, uncommitted until snapshots: `linearize.rs` has the walker, skip rules, scene breaks, id map, `fingerprint`, `LINEARIZER_VERSION`=1, 19 unit tests. Outstanding: insta snapshots of `render_blocks` for the corpus. T0.3: FFmpeg linux64 archive downloaded and SHA-256 verified (scratchpad ff/mg/ffl.tar.xz) but not extracted; extraction was blocked, so `bin_dir` and encoders are unverified.
 - 2026-12-07: T0.3 done except the ADR-005 listening test (needs-human). Managed FFmpeg linux64 verified; see docs/spikes/ffmpeg.md. Mixed sample rates need per-file re-encode before concat; gain above 0 dB needs alimiter.
 - 2026-12-07: T2.3 done. `Navigation::from_epub(&mut epub, &content)` prefers the EPUB 3 nav and falls back to the NCX; entries carry depth, raw href, `Option<ContentPos>` and `NavWarning`s (OutOfSpine, MissingId, Backwards). Missing-id entries point at the document start. Landmarks come from the nav or, failing that, the OPF guide. Unlinked grouping labels in a nav are skipped (their children are kept). A case-insensitive path match is tolerated. T2.4 should treat a `Backwards` entry as untrusted for boundaries. The T2.2 insta snapshots are still outstanding.
+- 2026-12-07: T2.4 done. `detect(book_id, &content, &nav)` returns a `Detection { map, strategy, warnings }`; `DETECTOR_VERSION`=1. Titles come from the heading, then the contents label, then the first line. Numbers and kinds come only from title patterns (`patterns.rs`, a data table; English plus CJK 第N章), `epub:type` and landmarks, then position. Spine document file names are never read. Added `SectionWarning` variants DuplicateNumber, ShortSection, VeryLong, TitleMismatch, NotInToc. Choices not in the architecture text: (1) in contents mode, numbered `Chapter N` headings the contents missed become sections flagged NotInToc (this is how multi-chapter files work); (2) unnumbered sections of 1000 or more characters between or without numbered chapters are promoted to Chapter with LowConfidence; (3) non-linear documents are standalone, unselected sections; (4) Unknown kinds get Low confidence. 17 insta snapshots in crates/epub/snapshots were reviewed by hand. Render helper: `render_detection`, for T2.5.

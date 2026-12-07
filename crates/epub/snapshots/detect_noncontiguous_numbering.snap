@@ -1,0 +1,15 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: Toc
+  0 [x] Chapter     #1     "Chapter 1" [0:0..1:0] High ev=toc+heading+pattern:chapter-word
+  1 [x] Chapter     #2     "Chapter 2" [1:0..2:0] High ev=toc+heading+pattern:chapter-word
+  2 [x] Chapter     #3     "Chapter 3" [2:0..3:0] High ev=toc+heading+pattern:chapter-word
+  3 [x] Chapter     #5     "Chapter 5" [3:0..4:0] High ev=toc+heading+pattern:chapter-word
+      ! NumberGap { after: "3", before: "5" }
+  4 [x] Chapter     #6     "Chapter 6" [4:0..5:0] High ev=toc+heading+pattern:chapter-word
+  5 [x] Chapter     #10    "Chapter 10" [5:0..6:0] High ev=toc+heading+pattern:chapter-word
+      ! NumberGap { after: "6", before: "10" }
+  6 [x] Chapter     #10.5  "Chapter 10.5" [6:0..7:0] High ev=toc+heading+pattern:chapter-word
+  7 [x] Chapter     #11    "Chapter 11" [7:0..7:5] High ev=toc+heading+pattern:chapter-word

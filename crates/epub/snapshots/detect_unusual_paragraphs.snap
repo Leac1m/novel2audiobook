@@ -1,0 +1,6 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: SpineDocuments
+  0 [x] Chapter     #1     "Chapter 1" [0:0..0:8] High ev=spine+heading+pattern:chapter-word

@@ -9,15 +9,18 @@
 pub mod archive;
 pub mod container;
 pub mod cover;
+pub mod detector;
 pub mod error;
 pub mod linearize;
 pub mod nav;
 pub mod opf;
 pub mod path;
+pub mod patterns;
 pub mod xml;
 
 pub use archive::{EpubArchive, Limits};
 pub use cover::{Cover, CoverSource, ImageKind, find_cover, sniff_image};
+pub use detector::{DETECTOR_VERSION, Detection, Strategy, detect, render_detection};
 pub use error::{EpubError, UnsafeReason};
 pub use linearize::{
     Block, BlockKind, BookContent, LINEARIZER_VERSION, SpineDoc, fingerprint, linearize_html,

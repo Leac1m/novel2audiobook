@@ -1,0 +1,8 @@
+---
+source: crates/epub/src/detector.rs
+expression: render_detection(&d)
+---
+strategy: Toc
+  0 [x] Chapter     #1     "Chapter 1" [0:0..1:0] High ev=toc+heading+pattern:chapter-word
+  1 [x] Chapter     #2     "Chapter 2" [1:0..4:0] High ev=toc+heading+pattern:chapter-word
+  2 [x] Chapter     #3     "Chapter 3" [4:0..4:5] High ev=toc+heading+pattern:chapter-word

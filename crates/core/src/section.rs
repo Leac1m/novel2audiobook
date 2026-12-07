@@ -78,7 +78,23 @@ pub enum SectionWarning {
         before: String,
     },
     DuplicateTitle,
+    DuplicateNumber,
     LowConfidence,
+    /// Very little text (the character count is given).
+    ShortSection {
+        chars: u32,
+    },
+    /// Far longer than a typical chapter; may be several chapters merged.
+    VeryLong {
+        chars: u32,
+    },
+    /// The contents label and the heading in the text name different chapter numbers.
+    TitleMismatch {
+        toc: String,
+        heading: String,
+    },
+    /// Found from the text, not listed in the book's contents.
+    NotInToc,
     /// The spine item is marked `linear="no"`.
     NonLinear,
     Other(String),

@@ -12,6 +12,7 @@ workspace = true
 hex = "0.4.3"
 n2a-core = { path = "../core" }
 percent-encoding = "2.3.2"
+regex = "1.13.2"
 roxmltree = "0.21.2"
 scraper = "0.29.0"
 serde = { version = "1.0.229", features = ["derive"] }

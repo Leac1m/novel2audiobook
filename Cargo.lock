@@ -2301,6 +2301,7 @@ dependencies = [
  "n2a-core",
  "n2a-testkit",
  "percent-encoding",
+ "regex",
  "roxmltree",
  "scraper",
  "serde",
