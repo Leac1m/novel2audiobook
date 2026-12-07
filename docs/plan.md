@@ -64,10 +64,10 @@ the core once its dependencies are done.
 | 30 | T6.1 | M4B builder | T5.3 | M6 | done (Linux, system FFmpeg) |
 | 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | todo |
 | 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | done (jsdom only; no Stale flags until T6.2) |
-| 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | done (jsdom only; no Stale flags until T6.2) |
+| 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | done (jsdom only) |
 | 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | done (jsdom only) |
 | 35 | R1 | Fault-injection and large-book hardening | T5.5, T6.1 | M7 | todo |
-| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | done (jsdom only) |
+| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | todo |
 | 37 | R3 | Licences and third-party notices | R2 | M7 | todo |
 | 38 | R4 | Windows validation pass | R2 | M7 | needs-human (Windows machine) |
 | 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | todo |
