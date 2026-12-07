@@ -15,7 +15,8 @@ Rust core workspace**. Piper and FFmpeg run as external processes.
    line to **Notes** in `plan.md` covering anything the next session must know.
 
 Document map: `docs/PRD.md` (requirements, with IDs such as `EPUB-05`) →
-`docs/architecture.md` (the design) → `docs/decisions.md` (ADRs) →
+`docs/architecture.md` (the technical design) → `docs/design.md` (UI/UX
+direction: read it before any `U*` task) → `docs/decisions.md` (ADRs) →
 `docs/plan.md` (backlog and status) → `docs/spikes/` (M0 findings).
 `docs/roadmap.md` is the higher-level milestone view.
 
@@ -57,6 +58,7 @@ material). Generated fixtures come from `n2a-testkit`.
 - **Rust:** edition 2024, `thiserror` in library crates, `anyhow` only in the CLI and Tauri binaries. No `unwrap()`/`expect()` outside tests unless an invariant comment explains it. `tracing` spans carry `book_id`, `job_id`, `section_id` and `stage`.
 - **Errors** reaching the UI are `AppErrorDto { code, message, detail, … }`. `code` is a stable SCREAMING_SNAKE string and `message` is plain user-facing text.
 - **Versioned algorithms:** bump `LINEARIZER_VERSION`, `DETECTOR_VERSION` or `CLEANER_VERSION` when their output changes, and explain any `insta` snapshot changes in the commit message.
+- **UI design:** follow `docs/design.md`. Use tokens from `src/styles/tokens.css` (no hard-coded colours), show every status through `StatusBadge` (icon + label + colour), use the copy rules in §7, and attach light and dark screenshots to the task notes.
 - **Frontend:** call the backend only through `src/lib/ipc.ts`, use generated types from `src/bindings/` (never hand-edit them), keep server state in TanStack Query and UI-only state in Zustand, use shadcn/ui components, and render no raw HTML from books.
 - **Paths:** `PathBuf` only, no shell invocation, `.exe` on Windows, `CREATE_NO_WINDOW` for child processes.
 - **Tests:** unit tests next to the code, integration tests in `crates/*/tests/`, fake-piper for job tests, `#[ignore]` for tests that need real runtimes.

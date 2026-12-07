@@ -4,6 +4,7 @@
 **Date:** 7 December 2026
 **Read first:** [`../CLAUDE.md`](../CLAUDE.md) (how to work),
 [`architecture.md`](architecture.md) (what to build),
+[`design.md`](design.md) (how it looks and behaves),
 [`decisions.md`](decisions.md) (why).
 
 This is the working backlog. Each task is sized for **one focused coding
@@ -17,7 +18,8 @@ the core once its dependencies are done.
 1. Pick the **first task in the sequence below whose dependencies are all
    `done`** and whose status is `todo`. Set it to `in-progress` before you
    start.
-2. Read the architecture sections the task cites. Implement it and meet the
+2. Read the architecture sections the task cites (and the `design.md`
+   section for every `U*` task). Implement it and meet the
    **Done when** list (plus the definition of done in `CLAUDE.md`).
 3. Set the task to `done`, tick its boxes, and add a line under **Notes** at
    the end of this file for anything the next session needs: deviations, new
@@ -248,13 +250,16 @@ order, boundaries and selection (an integration test on a temp data dir).
 results, and the bindings check passes.
 
 ### U1: Desktop shell
+*Design: design.md §3–4, §6, §8–9.*
+- [ ] Design tokens (`src/styles/tokens.css`, colours, type, radius, spacing) wired into Tailwind `@theme`. Bundled fonts (Inter, Literata, JetBrains Mono through `@fontsource`). WCAG AA contrast verified for both themes, and §4.1 adjusted if needed.
+- [ ] Shared components: `StatusBadge`, `EditedMarker`, `CoverImage`, `MiniPlayer` (global audio store), `ConversionDock` placeholder, `SetupProgressCard` placeholder.
 - [ ] Layout with a sidebar (Library, Queue, Settings), routing, the book page tabs, a theme (light and dark), toasts, an error boundary, and an error display with a "details" disclosure.
 - [ ] A Settings page skeleton (output root and data locations).
 
-**Done when:** you can navigate every route and errors render consistently.
+**Done when:** you can navigate every route, errors render consistently, and light and dark screenshots of the shell match design.md §3.
 
 ### U2: Library
-*PRD LIB-01…07, OUT-06/10.*
+*PRD LIB-01…07, OUT-06/10. Design: §5.1.*
 - [ ] Import through the file dialog, plus drag-and-drop.
 - [ ] Duplicate prompt (open existing or import a copy).
 - [ ] Book cards with cover, title and author.
@@ -264,7 +269,9 @@ results, and the bindings check passes.
 **Done when:** you can import, restart, see the book with its cover, and remove it.
 
 ### U3: Chapter review
-*PRD EPUB-04/05/07/08/09, CH-01…07, §7 detected vs edited.*
+*PRD EPUB-04/05/07/08/09, CH-01…07, §7 detected vs edited. Design: §5.2–5.3, §9 (table shortcuts).*
+- [ ] Book page header, readiness strip and tabs (design §5.2).
+- [ ] Floating bulk bar for highlighted rows, plus the focused-row inspector with evidence and provenance.
 - [ ] Virtualised table (test with a 3,000-section fixture).
 - [ ] Inline edit of title, number and kind, with an "edited" marker and per-field revert.
 - [ ] Reorder (move up/down and drag), with a warning shown when the order differs from reading order.
@@ -276,15 +283,15 @@ results, and the bindings check passes.
 smooth at 3,000 rows.
 
 ### U4: Text preview and boundary editor
-*PRD TXT-05/06, EPUB-05 boundaries.*
-- [ ] Preview pane rendering `PreparedText` (title, paragraphs, scene-break marker), with character count and warnings. Read-only.
-- [ ] Boundary editor: a block list for the surrounding spine range with "Start section here" and "Merge with previous".
+*PRD TXT-05/06, EPUB-05 boundaries. Design: §5.4.*
+- [ ] Reading view rendering `PreparedText` (spoken title, paragraphs, `⁂` pause) in Literata, with text size, character count and warnings. Read-only.
+- [ ] Boundary mode in the reading view (paragraph gutter: "Start section here" and section dividers with "Merge with previous"), with no separate screen.
 
 **Done when:** splitting and merging updates the table and the preview
 immediately and survives a restart.
 
 ### U5: Voice studio
-*PRD TTS-03…11, VOICE-01…08.*
+*PRD TTS-03…11, VOICE-01…08. Design: §5.5.*
 - [ ] Piper mode chooser: managed install with progress, or custom executable and voice directories, with validation results.
 - [ ] Catalog with search, language and quality filters, size, a model-card link, and install/remove with progress.
 - [ ] Installed and external voices list.
@@ -296,7 +303,7 @@ immediately and survives a restart.
 then hear a sample and a chapter test.
 
 ### U6a: Conversion manager (P0)
-*PRD JOB-01…12, QUEUE-01…04, ERR-01…03/06.*
+*PRD JOB-01…12, QUEUE-01…04, ERR-01…03/06. Design: §5.6, §3 conversion dock, §7 copy.*
 - [ ] "Add to queue" from a book, with a summary of selection, voice and preset.
 - [ ] Queue list with statuses.
 - [ ] Current job panel: `Chapter 37/150, 24.7%`, current title, ETA when available.
@@ -307,13 +314,13 @@ then hear a sample and a chapter test.
 **Done when:** a manual run with fake-piper exercises every control and state.
 
 ### U7: Output view
-*PRD OUT-01…11.*
+*PRD OUT-01…11. Design: §5.8.*
 - [ ] Per-book output summary: MP3 list with status, Stale flags with a Regenerate action (confirmed), a Build/Rebuild M4B button with progress and errors, and "Open folder".
 
 **Done when:** you can build an M4B from the UI, and a failed build leaves the MP3s visible and the build retryable.
 
 ### U8: Onboarding and diagnostics
-*PRD ERR-05, §10, roadmap M7.*
+*PRD ERR-05, §10, roadmap M7. Design: §5.7, §5.9.*
 - [ ] First-run checklist: output folder, Piper (managed or custom), a voice, FFmpeg (detect or install).
 - [ ] Settings → Diagnostics with "Open logs folder" and "Copy diagnostics".
 
@@ -455,4 +462,5 @@ message. Fix bugs as new tasks.
 ## Notes
 
 <!-- Append dated, one-line notes for the next session: deviations, new ADRs, follow-ups, gotchas. -->
+- 2026-12-07: Design direction "The Bindery" added (`design.md`, ADR-023). U-tasks cite their design sections.
 - 2026-12-07: Planning finished. Stack and managed Piper source confirmed by the user (ADR-001, ADR-002). Start with T0.1.

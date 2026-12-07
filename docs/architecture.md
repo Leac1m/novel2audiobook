@@ -628,6 +628,10 @@ roots.
 
 ## 11. Frontend structure
 
+> The visual and interaction design (layout, tokens, typography, screen
+> specs, copy, keyboard) is in [`design.md`](design.md). This section covers
+> only the structure.
+
 * **Routes:** `/library`, `/book/:id` with tabs (Overview · Chapters ·
   Preview · Voice · Output), `/queue`, `/settings`. These map onto the eight
   PRD §7 areas.

@@ -201,6 +201,17 @@ The preview and synthesis consume the same structure from one function, so
 they can't diverge (roadmap M3). Cleanup rules are versioned
 (`CLEANER_VERSION`).
 
+### ADR-023: Design direction is "The Bindery"
+
+*Accepted, 2026-12-07.*
+The UI follows `design.md`: a calm, book-first workshop look, with warm
+neutral paper surfaces, one ink-blue accent, Literata for book content and
+Inter for UI, dense keyboard-driven tables, and a persistent conversion dock
+and mini player. Light and dark themes are equals. This was chosen over the
+neon "AI studio" style common in TTS products, which suggests a cloud
+service and works against the app's main promise: trustworthy, long-running
+local work. The research references are listed in `design.md` §12.
+
 ### ADR-022: DOCX export is post-V1
 
 *Accepted.*
