@@ -3,8 +3,6 @@
 
 use std::io;
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use n2a_core::{ErrorCode, PreparedText};
 use serde::{Deserialize, Serialize};
@@ -112,23 +110,7 @@ pub trait PcmSink {
     fn write(&mut self, s16le: &[u8]) -> io::Result<()>;
 }
 
-/// A cheap cancellation flag shared between the job engine and a running synthesis.
-#[derive(Debug, Clone, Default)]
-pub struct CancelToken(Arc<AtomicBool>);
-
-impl CancelToken {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn cancel(&self) {
-        self.0.store(true, Ordering::SeqCst);
-    }
-
-    pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
-    }
-}
+pub use n2a_fetch::CancelToken;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SynthesisStats {
@@ -169,6 +151,24 @@ pub enum TtsError {
     Spawn(String),
     #[error("an audio error occurred: {0}")]
     Io(String),
+    #[error("{0}")]
+    Download(String),
+    #[error("{0}")]
+    Checksum(String),
+    #[error("{0}")]
+    RuntimeUnusable(String),
+}
+
+impl From<n2a_fetch::FetchError> for TtsError {
+    fn from(e: n2a_fetch::FetchError) -> Self {
+        match e {
+            n2a_fetch::FetchError::Cancelled => TtsError::Cancelled,
+            n2a_fetch::FetchError::ChecksumMismatch { .. } => TtsError::Checksum(format!(
+                "The download did not match its expected checksum, so it was discarded. Try again. ({e})"
+            )),
+            other => TtsError::Download(other.to_string()),
+        }
+    }
 }
 
 fn exit_text(code: &Option<i32>) -> String {
@@ -187,6 +187,9 @@ impl TtsError {
             TtsError::VoiceIncompatible(_) => ErrorCode::VoiceIncompatible,
             TtsError::Cancelled => ErrorCode::Cancelled,
             TtsError::Io(_) => ErrorCode::OutputNotWritable,
+            TtsError::Download(_) => ErrorCode::DownloadFailed,
+            TtsError::Checksum(_) => ErrorCode::ChecksumMismatch,
+            TtsError::RuntimeUnusable(_) => ErrorCode::PiperMissing,
         }
     }
 

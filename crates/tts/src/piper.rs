@@ -47,12 +47,7 @@ impl PiperEngine {
         if let Some(d) = self.dialect.get() {
             return Ok(*d);
         }
-        let out = self
-            .command()
-            .arg("--help")
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| self.spawn_error(&e))?;
+        let out = self.run_help()?;
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&out.stdout),
@@ -64,6 +59,22 @@ impl PiperEngine {
             Dialect::Legacy
         };
         Ok(*self.dialect.get_or_init(|| d))
+    }
+
+    /// Run `--help`. A freshly written executable can briefly be "text file busy" on Linux
+    /// while another thread forks, so that one error is retried.
+    pub(crate) fn run_help(&self) -> Result<std::process::Output, TtsError> {
+        let mut attempt = 0;
+        loop {
+            match self.command().arg("--help").stdin(Stdio::null()).output() {
+                Ok(o) => return Ok(o),
+                Err(e) if e.raw_os_error() == Some(26) && attempt < 10 => {
+                    attempt += 1;
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => return Err(self.spawn_error(&e)),
+            }
+        }
     }
 
     fn command(&self) -> Command {
