@@ -153,7 +153,7 @@ mod tests {
         let mut d = Diagnostics::collect(&s, "0.1.0").expect("collect");
         d.piper = RuntimeStatus {
             state: RuntimeState::Ok,
-            path: Some(t.path().join("runtimes/piper/piper")),
+            path: Some(t.path().join("runtimes").join("piper").join("piper")),
             version: Some("2023.11.14-2".into()),
             detail: None,
         };
@@ -166,8 +166,11 @@ mod tests {
         d.extra.insert("voices installed".into(), "3".into());
         let text = d.to_text(Some(t.path()));
         assert!(text.contains("novel2audiobook: 0.1.0"));
+        let sep = std::path::MAIN_SEPARATOR;
         assert!(
-            text.contains("piper: ok, version 2023.11.14-2, ~/runtimes/piper/piper"),
+            text.contains(&format!(
+                "piper: ok, version 2023.11.14-2, ~{sep}runtimes{sep}piper{sep}piper"
+            )),
             "{text}"
         );
         assert!(text.contains("ffmpeg: missing (not on PATH)"));
