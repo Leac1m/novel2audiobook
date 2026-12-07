@@ -11,6 +11,7 @@ pub mod container;
 pub mod cover;
 pub mod error;
 pub mod linearize;
+pub mod nav;
 pub mod opf;
 pub mod path;
 pub mod xml;
@@ -22,6 +23,7 @@ pub use linearize::{
     Block, BlockKind, BookContent, LINEARIZER_VERSION, SpineDoc, fingerprint, linearize_html,
     render_blocks,
 };
+pub use nav::{Landmark, NavEntry, NavSource, NavWarning, Navigation};
 pub use opf::{Creator, EpubVersion, GuideRef, ManifestItem, Metadata, Package, Series, SpineItem};
 
 use std::io::{Read, Seek};

@@ -41,7 +41,7 @@ the core once its dependencies are done.
 | 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | done |
 | 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | done |
 | 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | in-progress (insta corpus snapshots outstanding) |
-| 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | todo |
+| 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | done |
 | 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | todo |
 | 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | todo |
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | todo |
@@ -191,8 +191,8 @@ XHTML is parsed without panicking.
 
 ### T2.3: Navigation resolution
 *Refs: architecture §5.4. PRD EPUB-01/02/06.*
-- [ ] EPUB3 nav TOC and landmarks parsing; EPUB2 NCX parsing.
-- [ ] Href decoding and resolution → `(spine_index, fragment)` → `ContentPos`, with warnings for out-of-spine, missing-id and backwards entries.
+- [x] EPUB3 nav TOC and landmarks parsing; EPUB2 NCX parsing.
+- [x] Href decoding and resolution → `(spine_index, fragment)` → `ContentPos`, with warnings for out-of-spine, missing-id and backwards entries.
 
 **Done when:** the fragment-TOC, multi-chapter-file and mismatched-filename
 fixtures resolve to the correct positions.
@@ -473,3 +473,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T2.1 done. `Epub::from_bytes/from_path/open` gives an `EpubArchive` (names validated and sizes, ratio and entry count limited at open; reads bounded) plus a `Package` (metadata, manifest with decoded and resolved hrefs, spine, guide, warnings). Any unsafe entry name rejects the whole EPUB; an unsafe or external href in the manifest is rejected or skipped respectively. Lookups fall back to a unique case-insensitive match. `Epub::cover()` tries property, meta, guide, then name heuristic, sniffing bytes (never trusting the media type) and following a cover *page* to its first image; SVG covers are not supported. XML is parsed with roxmltree (DTD allowed, nothing fetched). `Package::title` is `None` when absent, so the importer must fall back to the file name. The `zip_bomb` and `path_traversal` fixtures make the epub tests take about 12 s in debug. `EpubError::code()` maps to the stable codes.
 - 2026-12-07: T2.2 mostly done, uncommitted until snapshots: `linearize.rs` has the walker, skip rules, scene breaks, id map, `fingerprint`, `LINEARIZER_VERSION`=1, 19 unit tests. Outstanding: insta snapshots of `render_blocks` for the corpus. T0.3: FFmpeg linux64 archive downloaded and SHA-256 verified (scratchpad ff/mg/ffl.tar.xz) but not extracted; extraction was blocked, so `bin_dir` and encoders are unverified.
 - 2026-12-07: T0.3 done except the ADR-005 listening test (needs-human). Managed FFmpeg linux64 verified; see docs/spikes/ffmpeg.md. Mixed sample rates need per-file re-encode before concat; gain above 0 dB needs alimiter.
+- 2026-12-07: T2.3 done. `Navigation::from_epub(&mut epub, &content)` prefers the EPUB 3 nav and falls back to the NCX; entries carry depth, raw href, `Option<ContentPos>` and `NavWarning`s (OutOfSpine, MissingId, Backwards). Missing-id entries point at the document start. Landmarks come from the nav or, failing that, the OPF guide. Unlinked grouping labels in a nav are skipped (their children are kept). A case-insensitive path match is tolerated. T2.4 should treat a `Backwards` entry as untrusted for boundaries. The T2.2 insta snapshots are still outstanding.
