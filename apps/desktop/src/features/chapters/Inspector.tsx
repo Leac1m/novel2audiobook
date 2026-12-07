@@ -34,13 +34,20 @@ export function Inspector({
         </p>
       </div>
       {section.edited && (
-        <div className="space-y-1 rounded-control bg-muted p-3">
+        <div className="space-y-2 rounded-control bg-muted p-3">
           <p>
             Detected as <span className="font-medium">{section.detected_title}</span>
           </p>
-          <Button variant="outline" size="sm" onClick={() => onRevert(section.id, 'all')}>
-            Revert to detected
-          </Button>
+          <div className="flex flex-wrap gap-1">
+            {(['title', 'number', 'kind'] as const).map((f) => (
+              <Button key={f} variant="outline" size="xs" onClick={() => onRevert(section.id, f)}>
+                Revert {f}
+              </Button>
+            ))}
+            <Button variant="outline" size="xs" onClick={() => onRevert(section.id, 'all')}>
+              Revert all
+            </Button>
+          </div>
         </div>
       )}
       <div>

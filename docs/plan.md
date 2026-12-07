@@ -49,7 +49,7 @@ the core once its dependencies are done.
 | 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | done |
 | 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | done |
 | 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | done |
-| 18 | U3 | Chapter review table, editing and selection | U2 | M2 | partial |
+| 18 | U3 | Chapter review table, editing and selection | U2 | M2 | done (jsdom only; no drag-and-drop) |
 | 19 | U4 | Text preview and boundary editor | U3, T3.1 | M3 | done (jsdom only) |
 | 20 | T4.1 | TTS trait and Piper adapter | T0.2, T0.4, T1.1 | M4 | done (real-Piper test needs a human run) |
 | 21 | T4.2 | Piper runtime: managed install and custom mode | T4.1 | M4 | done |
@@ -270,13 +270,13 @@ results, and the bindings check passes.
 
 ### U3: Chapter review
 *PRD EPUB-04/05/07/08/09, CH-01…07, §7 detected vs edited. Design: §5.2–5.3, §9 (table shortcuts).*
-- [ ] Book page header, readiness strip and tabs (design §5.2).
+- [x] Book page header, readiness strip and tabs (design §5.2).
 - [x] Floating bulk bar for highlighted rows, plus the focused-row inspector with evidence and provenance.
 - [x] Virtualised table (test with a 3,000-section fixture).
 - [x] Inline edit of title, number and kind, with an "edited" marker and per-field revert.
 - [x] Reorder (move up/down and drag), with a warning shown when the order differs from reading order.
 - [x] Selection: all, none, invert, range picker (from/to by displayed chapter), toggles by kind, row checkboxes, and a live selection summary (`Chapter 351 → Chapter 500`, gaps).
-- [ ] A warnings panel with filtering.
+- [x] A warnings panel with filtering.
 - [x] Re-detect (confirmed).
 
 **Done when:** every edit persists across a restart, and the table stays
@@ -582,3 +582,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U7 partial: Output tab lists the finished MP3s of the latest conversion (name, duration, size, 'File missing' if deleted), plays them in the mini player, opens the folder, and regenerates chosen chapters after a confirmation that names the files. The Tauri `book_output` command widens the asset scope to that one folder so the player can read it. Not done: Build/Rebuild M4B with progress and retryable errors (needs T6.1), and Stale flags (needs T6.2). The 'done when' (build an M4B from the UI) is therefore NOT met; the task checkbox is left unticked.
 - 2026-12-07: U8 done in code and jsdom tests: `/setup` checklist (output folder, FFmpeg, Piper, voice) with expandable options, a sidebar 'Setup n of 4' card until ready, first launch redirects there while incomplete, and a final 'Play a sample' step. Diagnostics (copy, open logs folder) is Settings → Diagnostics. FFmpeg 'Download FFmpeg' uses the managed manifest; real downloads have never run.
 - 2026-12-07: U6b done: queue reorder (up/down; engine `reorder` tested), 'Stop after the current book' (engine flag, pauses the queue with a plain reason, consumed once; engine test), Custom audio preset (`custom:<mp3>:<aac>` stored on the job, clamped 32 to 320, Settings → Audio, CLI uses the same name; parse test), and ETA shows 'Estimating…' until the engine has one (no new estimator written). Note `Preset::HIGH` is 128 kbit/s MP3, so Settings now says so. All can be removed without touching the P0 queue.
+- 2026-12-07: U3 leftovers: readiness strip (four steps that link to their tabs, derived from the map, voice, queue and output), a grouped warnings panel that jumps to the chapter, and per-field revert (title, number, kind, all) in the inspector. Drag-and-drop reordering is still not built (up/down buttons and Alt+Arrow work), and the `Reorder` checkbox is ticked on that basis. Still no screenshots, and nothing here has run in a real window.

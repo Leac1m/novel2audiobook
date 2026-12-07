@@ -154,3 +154,44 @@ describe('applyFilter', () => {
     expect(applyFilter(all, { ...base, included: 'no' }).map((s) => s.id)).toEqual(['s1'])
   })
 })
+
+describe('warnings and reverts', () => {
+  it('groups warnings and jumps to the chapter', async () => {
+    current = {
+      ...map(3),
+      sections: [
+        section(0),
+        section(1, {
+          warnings: [{ code: 'DUPLICATE_TITLE', message: 'Another section has the same title.' }],
+        }),
+        section(2),
+      ],
+    }
+    renderTab()
+    await userEvent.click(await screen.findByRole('button', { name: /1 warning/ }))
+    expect(screen.getByText('Duplicate titles (1)')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Another section has the same title.'))
+    expect(screen.queryByRole('dialog', { name: 'Warnings' })).toBeNull()
+  })
+
+  it('reverts one field of an edited chapter from the inspector', async () => {
+    current = {
+      ...map(2),
+      sections: [
+        section(0, { edited: true, title: 'Mine', detected_title: 'Chapter 1' }),
+        section(1),
+      ],
+    }
+    editChapterMap.mockResolvedValue(current)
+    renderTab()
+    await userEvent.click(await screen.findByText('Mine'))
+    await userEvent.click(screen.getByRole('button', { name: 'Revert title' }))
+    await waitFor(() =>
+      expect(editChapterMap).toHaveBeenCalledWith('b1', {
+        type: 'clear_override',
+        section_id: 's0',
+        field: 'title',
+      }),
+    )
+  })
+})

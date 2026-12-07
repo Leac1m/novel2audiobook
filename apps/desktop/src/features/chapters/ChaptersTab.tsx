@@ -13,6 +13,7 @@ import { ChapterTable, type EditField } from './ChapterTable'
 import { Inspector } from './Inspector'
 import { KIND_OPTIONS } from './kinds'
 import { SelectionMenu } from './SelectionMenu'
+import { WarningsPanel } from './WarningsPanel'
 
 type Filter = {
   text: string
@@ -180,6 +181,14 @@ export function ChaptersTab() {
             />
             {warningCount} {warningCount === 1 ? 'warning' : 'warnings'}
           </label>
+          <WarningsPanel
+            sections={sections}
+            onGo={(sid) => {
+              setFilter({ text: '', kind: 'all', warnings: false, included: 'all' })
+              setFocusedId(sid)
+              setHighlighted(new Set([sid]))
+            }}
+          />
           {!map.reading_order && (
             <span className="flex items-center gap-2 rounded-control bg-muted px-2 py-1 text-sm">
               Custom order: differs from reading order

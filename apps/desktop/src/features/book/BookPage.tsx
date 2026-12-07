@@ -6,6 +6,7 @@ import { ipc } from '../../lib/ipc'
 import { cn } from '../../lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useOutputRoot, useSetBookOutputRoot } from '../../lib/queries'
+import { ReadinessStrip } from './ReadinessStrip'
 import { AddToQueue } from './AddToQueue'
 import { OutputFolder } from '../settings/OutputFolder'
 
@@ -41,6 +42,7 @@ export function BookPage() {
           </div>
         </div>
       )}
+      <ReadinessStrip />
       <div role="tablist" className="flex gap-1 border-b border-border px-6">
         {BOOK_TABS.map((t) => (
           <NavLink
