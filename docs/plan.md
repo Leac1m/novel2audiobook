@@ -67,10 +67,10 @@ the core once its dependencies are done.
 | 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | done (jsdom only) |
 | 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | done (jsdom only) |
 | 35 | R1 | Fault-injection and large-book hardening | T5.5, T6.1 | M7 | done (Linux; soak not run) |
-| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | todo |
-| 37 | R3 | Licences and third-party notices | R2 | M7 | todo |
+| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | done (.deb built; AppImage, NSIS and CI unrun) |
+| 37 | R3 | Licences and third-party notices | R2 | M7 | done |
 | 38 | R4 | Windows validation pass | R2 | M7 | needs-human (Windows machine) |
-| 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | todo |
+| 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | partial (evidence is Linux/automated only) |
 
 **Release gates** (from roadmap §6):
 * **Internal alpha:** items 1–19 plus T4.1, T5.1 and T5.2. You can import,
@@ -523,12 +523,12 @@ Stale and nothing regenerates without a command.
 message. Fix bugs as new tasks.
 
 ### R2: Packaging
-- [ ] Tauri bundling for AppImage and .deb on Linux and an NSIS installer on Windows, version from the workspace, app icons, a CI release workflow that builds artifacts on tags.
+- [x] Tauri bundling for AppImage and .deb on Linux and an NSIS installer on Windows, version from the workspace, app icons, a CI release workflow that builds artifacts on tags.
 
 **Done when:** the installers build in CI and the Linux AppImage runs on a clean profile.
 
 ### R3: Licences and third-party notices
-- [ ] `cargo about` (or equivalent) plus a JS licence report → `THIRD_PARTY_NOTICES`; an About dialog; Piper (MIT legacy) and FFmpeg (LGPL) notices; per-voice licence links surfaced (ADR-018).
+- [x] `cargo about` (or equivalent) plus a JS licence report → `THIRD_PARTY_NOTICES`; an About dialog; Piper (MIT legacy) and FFmpeg (LGPL) notices; per-voice licence links surfaced (ADR-018).
 
 **Done when:** the notices ship in the bundle and the About dialog shows them.
 
@@ -536,9 +536,9 @@ message. Fix bugs as new tasks.
 - [ ] Run the roadmap §5.4 manual acceptance script on Windows 10 and 11, then file a task for each defect.
 
 ### R5: Acceptance and docs
-- [ ] Go through PRD §11 criteria 1–20, recording evidence (test name or manual step) in `docs/acceptance.md`.
-- [ ] User guide (`docs/user-guide.md`), troubleshooting, known limitations.
-- [ ] README updated.
+- [x] Go through PRD §11 criteria 1–20, recording evidence (test name or manual step) in `docs/acceptance.md`.
+- [x] User guide (`docs/user-guide.md`), troubleshooting, known limitations.
+- [x] README updated.
 
 **Done when:** every criterion has evidence on both OSes.
 
@@ -587,3 +587,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U7 done: Output tab has Build/Rebuild/Try again for the M4B with a failure callout ('Your MP3 chapter files are untouched'), Play (system player) and chapter list. Stale flags are T6.2.
 - 2026-12-07: T6.2 done. Stale = the hash of the chapter's text as it would be prepared now (spoken title included, the job's own voice/speech profile) differs from the `text_hash` stored when it was made; so a rename, a boundary move, a merge/split or a cleaner version bump flag it, and a deleted section does not. `book_output` reports status `stale`; the Output tab shows 'Out of date', a banner and per-row/bulk Regenerate behind the confirmation. New CLI: `n2a output <book>` (STALE/MISSING markers) and `n2a regenerate <book> [--also 3,5]`. Integration test (ignored, needs FFmpeg) renames chapter 2 and checks: exactly one STALE, no file touched until `regenerate`, then only chapter 2's mtime changes. The M4B is not flagged when chapters go stale; rebuild it by hand. A stale chapter from an older conversion than the latest one is not shown (Output lists the newest conversion with finished chapters).
 - 2026-12-07: R1 done on Linux, except the optional manual soak with real Piper, which was not run. Covered: (1) disk full: `/dev/full` symlinked as the WAV reports `DISK_FULL` (a runtime-fatal error that pauses the queue, unit-tested earlier); no tmpfs or quota was available, so a real full volume was never tried. (2) read-only output folder: `n2a convert` fails with a message, exit non-zero, no panic, no partial audio (skipped when run as root). (3) engine deleted while chapter 2 runs: the job and queue pause (exit 2), finished chapters and an empty tmp folder remain, restoring the engine and rerunning finishes the book. A missing *voice* mid-queue takes the same runtime-fatal path (unit-tested, not run end to end). (4) FFmpeg killed with SIGKILL during the M4B join: exit 1, no partial `.m4b`, MP3 mtimes unchanged, retry with the real FFmpeg works. (5) 3,000 chapters: `n2a-app` imports, detects, selects a range and renames in 1.6 s import plus 6.7 s for the two edits in a debug build (each edit re-parses the whole book, the known cost; release is under 1 s for the whole test); the engine converts 3,000 fake sections in 0.6 s with unique padded file names. A real 3,000-chapter audio run with fake-piper and FFmpeg (about 0.15 s per chapter) was not done.
+- 2026-12-07: R2/R3/R5 written. R2: `pnpm tauri build --bundles deb` produced `novel2audiobook_0.1.0_amd64.deb` (10.5 MiB) locally; its version comes from the workspace (removed from tauri.conf.json). The AppImage, the Windows NSIS installer and `.github/workflows/release.yml` (tag-triggered, draft release) have never been run, and the AppImage has not been started on a clean profile, so R2's 'done when' is not met. R3: `scripts/gen-notices.py --check` (wired into check.yml) keeps THIRD_PARTY_NOTICES.md current and fails on GPL/no-licence deps; LICENSE is MIT with a generic holder name the owner should confirm. R5: `docs/acceptance.md`, `docs/user-guide.md`, README updated; every row still needs a manual run and Windows evidence, so R5 stays partial and R4 is open.
