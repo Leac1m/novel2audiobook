@@ -10,6 +10,7 @@ pub mod archive;
 pub mod container;
 pub mod cover;
 pub mod error;
+pub mod linearize;
 pub mod opf;
 pub mod path;
 pub mod xml;
@@ -17,6 +18,10 @@ pub mod xml;
 pub use archive::{EpubArchive, Limits};
 pub use cover::{Cover, CoverSource, ImageKind, find_cover, sniff_image};
 pub use error::{EpubError, UnsafeReason};
+pub use linearize::{
+    Block, BlockKind, BookContent, LINEARIZER_VERSION, SpineDoc, fingerprint, linearize_html,
+    render_blocks,
+};
 pub use opf::{Creator, EpubVersion, GuideRef, ManifestItem, Metadata, Package, Series, SpineItem};
 
 use std::io::{Read, Seek};
