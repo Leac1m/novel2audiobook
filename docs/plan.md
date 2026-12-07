@@ -63,11 +63,11 @@ the core once its dependencies are done.
 | 29 | U6a | Conversion manager UI (P0 controls) | T5.4, U5 | M5 | done (jsdom only) |
 | 30 | T6.1 | M4B builder | T5.3 | M6 | todo |
 | 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | todo |
-| 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | todo |
-| 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | todo |
+| 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | partial (no M4B; needs T6.1) |
+| 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | partial (no M4B; needs T6.1) |
 | 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | done (jsdom only) |
 | 35 | R1 | Fault-injection and large-book hardening | T5.5, T6.1 | M7 | todo |
-| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | todo |
+| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | done (jsdom only) |
 | 37 | R3 | Licences and third-party notices | R2 | M7 | todo |
 | 38 | R4 | Windows validation pass | R2 | M7 | needs-human (Windows machine) |
 | 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | todo |
@@ -321,8 +321,8 @@ then hear a sample and a chapter test.
 
 ### U8: Onboarding and diagnostics
 *PRD ERR-05, §10, roadmap M7. Design: §5.7, §5.9.*
-- [ ] First-run checklist: output folder, Piper (managed or custom), a voice, FFmpeg (detect or install).
-- [ ] Settings → Diagnostics with "Open logs folder" and "Copy diagnostics".
+- [x] First-run checklist: output folder, Piper (managed or custom), a voice, FFmpeg (detect or install).
+- [x] Settings → Diagnostics with "Open logs folder" and "Copy diagnostics".
 
 **Done when:** a fresh profile is guided to its first successful test sample.
 
@@ -579,3 +579,5 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U5 done in code and jsdom tests; never run in a real window, and the install-and-hear flow from a clean data dir is untested with real Piper (ignored tests, R4). Backend: speech and job API on `AppService` (`api.rs`, DTOs in `api_dto.rs`); `AppService` now owns the job `Engine` (recovery runs when it is created) and a task registry for cancelable downloads (`task://progress`). New Tauri commands cover setup, voices, samples, `use_voice` (remembers a voice without needing FFmpeg), jobs, `diagnostics` and `quit_app`; closing the window while a chapter runs emits `app://close-requested` instead of closing. UI: Settings is now General/Voices/Audio/Diagnostics (Diagnostics already exists for U8); the Voice tab and Settings→Voices share `VoiceStudio`. Controls come only from the voice's `controls`; pitch is never shown. Voice rows play a sample through the mini player. The test generation uses the book's first included chapter (no paragraph-range picker yet).
 - 2026-12-07: U6a done in code and jsdom tests (queue page: running card with live percent/ETA, tabs with counts, pause/resume/cancel with confirmation, per-item and bulk retry with reasons, interrupted banner, runtime-paused banner with Resume, conversion dock in the sidebar, quit confirmation driven by `app://close-requested`, 'Add to queue' modal that lists what is missing). 'Manual run with fake-piper' through the real window was not done: nobody has launched `pnpm dev`. 'Blocked' rows show the reason but have no deep-link Fix button; the stage line (Preparing/Synthesising/Encoding) is not shown because the engine does not emit stages.
 - 2026-12-07 (T2.5): ran `n2a inspect` on a real 342-document web-novel EPUB the user supplied (kept in gitignored `fixtures/private/nine-star.epub`). 342 sections: an untitled section and 'Memories of a Pill God' as front matter (excluded), then Chapters 11 to 350 numbered from their titles, not from filenames. No gaps or duplicates; took under 5 s. Still not listened to or compared against the book by a human.
+- 2026-12-07: U7 partial: Output tab lists the finished MP3s of the latest conversion (name, duration, size, 'File missing' if deleted), plays them in the mini player, opens the folder, and regenerates chosen chapters after a confirmation that names the files. The Tauri `book_output` command widens the asset scope to that one folder so the player can read it. Not done: Build/Rebuild M4B with progress and retryable errors (needs T6.1), and Stale flags (needs T6.2). The 'done when' (build an M4B from the UI) is therefore NOT met; the task checkbox is left unticked.
+- 2026-12-07: U8 done in code and jsdom tests: `/setup` checklist (output folder, FFmpeg, Piper, voice) with expandable options, a sidebar 'Setup n of 4' card until ready, first launch redirects there while incomplete, and a final 'Play a sample' step. Diagnostics (copy, open logs folder) is Settings → Diagnostics. FFmpeg 'Download FFmpeg' uses the managed manifest; real downloads have never run.

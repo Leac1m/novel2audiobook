@@ -669,6 +669,61 @@ impl AppService {
             .unwrap_or(false)
     }
 
+    // ---- Output ----
+
+    /// The finished chapter files of a book, from its most recent conversion that made any.
+    pub fn book_output(&self, book_id: &str) -> Res<BookOutputDto> {
+        let id = crate::dto::parse_book(book_id)?;
+        let mut jobs = self.store_ref().jobs_for_book(id).map_err(store_err)?;
+        jobs.sort_by_key(|j| std::cmp::Reverse(j.created_at));
+        for job in jobs {
+            let items = self.store_ref().list_items(job.id).map_err(store_err)?;
+            if !items.iter().any(|i| i.status == ItemStatus::Completed) {
+                continue;
+            }
+            let map = self.library().open_book(id).ok().map(|o| o.map);
+            let mut files: Vec<OutputFileDto> = items
+                .into_iter()
+                .filter(|i| i.status == ItemStatus::Completed)
+                .filter_map(|i| {
+                    let path = i.mp3_path?;
+                    let title = map
+                        .as_ref()
+                        .and_then(|m| m.section(i.section_id))
+                        .map(|s| s.title().to_string())
+                        .unwrap_or_default();
+                    Some(OutputFileDto {
+                        section_id: i.section_id.to_string(),
+                        title,
+                        file_name: i.file_name.unwrap_or_default(),
+                        status: if path.exists() {
+                            "completed"
+                        } else {
+                            "missing"
+                        }
+                        .into(),
+                        path: path.display().to_string(),
+                        size_mb: i.mp3_size.unwrap_or(0) as f32 / 1_048_576.0,
+                        duration_seconds: (i.duration_ms.unwrap_or(0) / 1000) as u32,
+                    })
+                })
+                .collect();
+            files.sort_by(|a, b| a.file_name.cmp(&b.file_name));
+            return Ok(BookOutputDto {
+                output_dir: Some(job.output_dir.display().to_string()),
+                job_id: Some(job.id.to_string()),
+                files,
+                m4b_status: "not_built".into(),
+            });
+        }
+        Ok(BookOutputDto {
+            output_dir: None,
+            job_id: None,
+            files: vec![],
+            m4b_status: "not_built".into(),
+        })
+    }
+
     // ---- Diagnostics ----
 
     pub fn diagnostics(&self) -> Res<DiagnosticsDto> {
@@ -774,5 +829,31 @@ mod tests {
             v.iter()
                 .all(|x| !x.installed && x.card_url.starts_with("https://huggingface.co/"))
         );
+    }
+}
+
+#[cfg(test)]
+mod output_tests {
+    use super::*;
+    use crate::events::NullSink;
+    use n2a_store::{AppDirs, Store};
+
+    #[test]
+    fn a_book_with_no_conversion_has_no_output() {
+        let t = tempfile::tempdir().expect("dir");
+        let s = AppService::new(
+            Store::open(AppDirs::at(t.path().join("data"))).expect("store"),
+            Arc::new(NullSink),
+        );
+        let bytes = n2a_testkit::corpus::corpus()
+            .into_iter()
+            .find(|f| f.name == "epub3_basic")
+            .expect("fx")
+            .bytes();
+        let p = t.path().join("b.epub");
+        std::fs::write(&p, bytes).expect("write");
+        let r = s.import_epub(&p, false).expect("import");
+        let o = s.book_output(&r.book.id).expect("output");
+        assert!(o.files.is_empty() && o.output_dir.is_none());
     }
 }

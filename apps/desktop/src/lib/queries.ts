@@ -49,7 +49,10 @@ export function useSetOutputRoot() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (path: string | null) => ipc.setOutputRoot(path),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['output-root'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['output-root'] })
+      void qc.invalidateQueries({ queryKey: ['setup'] })
+    },
   })
 }
 

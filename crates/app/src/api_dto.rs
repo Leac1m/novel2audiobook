@@ -158,3 +158,27 @@ pub struct DiagnosticsDto {
     pub text: String,
     pub logs_dir: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct OutputFileDto {
+    pub section_id: String,
+    pub title: String,
+    pub file_name: String,
+    pub path: String,
+    pub size_mb: f32,
+    pub duration_seconds: u32,
+    /// `completed` for a file that exists; `missing` when it was deleted from disk.
+    pub status: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct BookOutputDto {
+    pub output_dir: Option<String>,
+    /// The conversion these files belong to (needed to regenerate them).
+    pub job_id: Option<String>,
+    pub files: Vec<OutputFileDto>,
+    /// `not_built` until the M4B builder exists (T6.1).
+    pub m4b_status: String,
+}

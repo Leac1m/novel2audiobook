@@ -280,6 +280,19 @@ async fn regenerate(state: State<'_, AppState>, job_id: String, sections: Vec<St
     blocking(&state, move |s| s.regenerate(&job_id, sections)).await
 }
 #[tauri::command]
+async fn book_output(
+    state: State<'_, AppState>,
+    app: AppHandle,
+    book_id: String,
+) -> Res<BookOutputDto> {
+    let out = blocking(&state, move |s| s.book_output(&book_id)).await?;
+    // Let the player read this book's folder (and nothing wider).
+    if let Some(dir) = &out.output_dir {
+        let _ = app.asset_protocol_scope().allow_directory(dir, true);
+    }
+    Ok(out)
+}
+#[tauri::command]
 async fn diagnostics(state: State<'_, AppState>) -> Res<DiagnosticsDto> {
     blocking(&state, |s| s.diagnostics()).await
 }
@@ -361,6 +374,7 @@ pub fn run() {
             retry_job,
             regenerate,
             diagnostics,
+            book_output,
             quit_app,
         ])
         .run(tauri::generate_context!())

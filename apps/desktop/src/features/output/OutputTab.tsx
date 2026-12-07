@@ -1,0 +1,192 @@
+import { openPath } from '@tauri-apps/plugin-opener'
+import { FolderOpen, Play, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Modal } from '../../components/Dialog'
+import { ErrorDisplay, toAppError } from '../../components/ErrorDisplay'
+import { StatusBadge } from '../../components/StatusBadge'
+import { Button } from '../../components/ui/button'
+import { useAudio } from '../../lib/audio-store'
+import { ipc } from '../../lib/ipc'
+import { useOutputRoot, useSetBookOutputRoot } from '../../lib/queries'
+import { OutputFolder } from '../settings/OutputFolder'
+
+function fmt(s: number) {
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+    : `${m}:${String(sec).padStart(2, '0')}`
+}
+
+/** Output tab: where the audio goes, the finished chapter files, and regenerate (design.md §5.8). */
+export function OutputTab() {
+  const { id = '' } = useParams()
+  const qc = useQueryClient()
+  const out = useQuery({ queryKey: ['book-output', id], queryFn: () => ipc.bookOutput(id) })
+  const book = useQuery({ queryKey: ['book', id], queryFn: () => ipc.getBook(id) })
+  const root = useOutputRoot()
+  const setRoot = useSetBookOutputRoot()
+  const play = useAudio((s) => s.play)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [confirm, setConfirm] = useState(false)
+
+  if (out.error)
+    return (
+      <div className="p-6">
+        <ErrorDisplay error={out.error} onRetry={() => void out.refetch()} />
+      </div>
+    )
+  const data = out.data
+  const files = data?.files ?? []
+  const total = files.reduce((n, f) => n + f.duration_seconds, 0)
+  const toggle = (sid: string) => {
+    const n = new Set(picked)
+    if (n.has(sid)) n.delete(sid)
+    else n.add(sid)
+    setPicked(n)
+  }
+  const regenerate = async () => {
+    setConfirm(false)
+    try {
+      await ipc.regenerate(data?.job_id ?? '', [...picked])
+      setPicked(new Set())
+      toast.success('Regenerating the chosen chapters')
+      void qc.invalidateQueries({ queryKey: ['queue'] })
+    } catch (e) {
+      toast.error(toAppError(e).message)
+    }
+  }
+
+  return (
+    <div className="max-w-4xl space-y-6 p-6">
+      <section aria-labelledby="folder-h" className="space-y-2">
+        <h2 id="folder-h" className="text-xl font-semibold">
+          Audiobook folder
+        </h2>
+        <p className="text-muted-foreground">
+          Where this book’s audio is saved. By default it uses the folder from Settings.
+        </p>
+        {book.data && (
+          <OutputFolder
+            value={book.data.output_root}
+            fallback={root.data ?? 'The default folder (not chosen yet)'}
+            onChange={(p) => setRoot.mutateAsync({ id, path: p })}
+          />
+        )}
+      </section>
+
+      <section aria-labelledby="m4b-h" className="rounded-card border border-border p-4">
+        <h2 id="m4b-h" className="text-lg font-semibold">
+          Audiobook file (M4B)
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {data?.m4b_status === 'not_built'
+            ? 'Not built. Building one chaptered M4B file from your MP3s is not available yet; your MP3 chapter files below are complete on their own.'
+            : data?.m4b_status}
+        </p>
+      </section>
+
+      <section aria-labelledby="files-h" className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="files-h" className="text-lg font-semibold">
+            Chapter files
+          </h2>
+          {files.length > 0 && (
+            <span className="text-sm tabular-nums text-muted-foreground">
+              {files.length} files · {fmt(total)}
+            </span>
+          )}
+          <span className="ml-auto flex gap-2">
+            {picked.size > 0 && (
+              <Button size="sm" variant="outline" onClick={() => setConfirm(true)}>
+                <RefreshCw /> Regenerate {picked.size} selected
+              </Button>
+            )}
+            {data?.output_dir && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void openPath(data.output_dir ?? '').catch(() =>
+                    toast.error('Could not open the folder.'),
+                  )
+                }
+              >
+                <FolderOpen /> Open folder
+              </Button>
+            )}
+          </span>
+        </div>
+        {files.length === 0 ? (
+          <p className="text-muted-foreground">No chapters have been converted yet.</p>
+        ) : (
+          <ul
+            className="divide-y divide-border rounded-card border border-border"
+            aria-label="Chapter files"
+          >
+            {files.map((f) => (
+              <li key={f.section_id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${f.file_name}`}
+                  checked={picked.has(f.section_id)}
+                  onChange={() => toggle(f.section_id)}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                <span className="min-w-0 flex-1 truncate font-mono text-xs" title={f.file_name}>
+                  {f.file_name}
+                </span>
+                <span className="w-14 text-right tabular-nums">{fmt(f.duration_seconds)}</span>
+                <span className="w-16 text-right tabular-nums text-muted-foreground">
+                  {f.size_mb.toFixed(1)} MB
+                </span>
+                <StatusBadge
+                  status={f.status === 'completed' ? 'completed' : 'failed'}
+                  label={f.status === 'completed' ? 'Completed' : 'File missing'}
+                />
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Play ${f.file_name}`}
+                  disabled={f.status !== 'completed'}
+                  onClick={() => play(f.path, f.title || f.file_name)}
+                >
+                  <Play />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Modal
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Regenerate these chapters?"
+        description="The files below will be replaced with newly made audio."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              Keep the files
+            </Button>
+            <Button variant="destructive" onClick={() => void regenerate()}>
+              Replace {picked.size} files
+            </Button>
+          </>
+        }
+      >
+        <ul className="max-h-40 overflow-auto font-mono text-xs">
+          {files
+            .filter((f) => picked.has(f.section_id))
+            .map((f) => (
+              <li key={f.section_id}>{f.file_name}</li>
+            ))}
+        </ul>
+      </Modal>
+    </div>
+  )
+}
