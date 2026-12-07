@@ -2,7 +2,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChapterEditDto } from '../bindings/ChapterEditDto'
 import type { SelectionOpDto } from '../bindings/SelectionOpDto'
+import type { SpeechSettingsDto } from '../bindings/SpeechSettingsDto'
+import type { VoiceQueryDto } from '../bindings/VoiceQueryDto'
 import { ipc } from './ipc'
+import { useJobsUi } from './jobs-store'
 
 export const queryKeys = {
   books: ['books'] as const,
@@ -102,5 +105,81 @@ export function useSectionPreview(bookId: string, sectionId: string | undefined)
     queryKey: ['preview', bookId, sectionId],
     queryFn: () => ipc.previewWithAnchors(bookId, sectionId as string),
     enabled: sectionId !== undefined,
+  })
+}
+
+// ---- Speech setup and voices ----
+
+export const setupKey = ['setup'] as const
+
+export function useSetup() {
+  return useQuery({ queryKey: setupKey, queryFn: ipc.speechSetup })
+}
+
+export function useInstalledVoices() {
+  return useQuery({ queryKey: ['voices'], queryFn: ipc.installedVoices })
+}
+
+export function useCatalog(query: VoiceQueryDto) {
+  return useQuery({
+    queryKey: ['catalog', query],
+    queryFn: () => ipc.searchCatalog(query),
+    placeholderData: (prev) => prev,
+  })
+}
+
+/** Run a long backend task and clear its progress when it ends. */
+async function withTask<T>(name: string, run: () => Promise<T>): Promise<T> {
+  useJobsUi.getState().setTask(name, null)
+  try {
+    return await run()
+  } finally {
+    useJobsUi.getState().clearTask(name)
+  }
+}
+
+export function useSetupAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ task, run }: { task?: string; run: () => Promise<unknown> }) =>
+      task ? withTask(task, run) : run(),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: setupKey })
+      void qc.invalidateQueries({ queryKey: ['voices'] })
+      void qc.invalidateQueries({ queryKey: ['catalog'] })
+    },
+  })
+}
+
+export function useSaveSpeech() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (s: SpeechSettingsDto) => ipc.setSpeechSettings(s),
+    onSuccess: (setup) => qc.setQueryData(setupKey, setup),
+  })
+}
+
+// ---- Jobs ----
+
+export function useQueue() {
+  return useQuery({ queryKey: ['queue'], queryFn: ipc.queue, refetchInterval: 5000 })
+}
+
+export function useJobItems(jobId: string | undefined) {
+  return useQuery({
+    queryKey: ['job-items', jobId],
+    queryFn: () => ipc.jobItems(jobId as string),
+    enabled: jobId !== undefined,
+  })
+}
+
+export function useJobAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (run: () => Promise<unknown>) => run(),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['queue'] })
+      void qc.invalidateQueries({ queryKey: ['job-items'] })
+    },
   })
 }

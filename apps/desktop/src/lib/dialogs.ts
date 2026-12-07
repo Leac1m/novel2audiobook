@@ -14,3 +14,9 @@ export async function pickFolder(title: string): Promise<string | null> {
   const picked = await open({ directory: true, multiple: false, title })
   return typeof picked === 'string' ? picked : null
 }
+
+/** Ask for any file (for example a program). Returns null when the user cancels. */
+export async function pickFile(title: string): Promise<string | null> {
+  const picked = await open({ multiple: false, directory: false, title })
+  return typeof picked === 'string' ? picked : null
+}

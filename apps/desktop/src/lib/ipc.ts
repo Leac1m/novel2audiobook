@@ -6,6 +6,15 @@ import type { AppErrorDto } from '../bindings/AppErrorDto'
 import type { AppEvent } from '../bindings/AppEvent'
 import type { BookDto } from '../bindings/BookDto'
 import type { SectionPreviewDto } from '../bindings/SectionPreviewDto'
+import type { CatalogVoiceDto } from '../bindings/CatalogVoiceDto'
+import type { DiagnosticsDto } from '../bindings/DiagnosticsDto'
+import type { InstalledVoiceDto } from '../bindings/InstalledVoiceDto'
+import type { JobDto } from '../bindings/JobDto'
+import type { JobItemDto } from '../bindings/JobItemDto'
+import type { QueueDto } from '../bindings/QueueDto'
+import type { SetupDto } from '../bindings/SetupDto'
+import type { SpeechSettingsDto } from '../bindings/SpeechSettingsDto'
+import type { VoiceQueryDto } from '../bindings/VoiceQueryDto'
 import type { ChapterEditDto } from '../bindings/ChapterEditDto'
 import type { ChapterMapDto } from '../bindings/ChapterMapDto'
 import type { ImportResultDto } from '../bindings/ImportResultDto'
@@ -68,12 +77,55 @@ export const ipc = {
     call<PreparedTextDto>('preview_section', { bookId, sectionId, announceTitle }),
   previewWithAnchors: (bookId: string, sectionId: string, announceTitle = true) =>
     call<SectionPreviewDto>('preview_with_anchors', { bookId, sectionId, announceTitle }),
+
+  // Speech setup and voices
+  speechSetup: () => call<SetupDto>('speech_setup'),
+  setPiperExe: (exe: string | null) => call<SetupDto>('set_piper_exe', { exe }),
+  installRuntime: () => call<SetupDto>('install_runtime'),
+  uninstallRuntime: () => call<SetupDto>('uninstall_runtime'),
+  setFfmpegPath: (path: string | null) => call<SetupDto>('set_ffmpeg_path', { path }),
+  installFfmpeg: () => call<SetupDto>('install_ffmpeg'),
+  cancelTask: (name: string) => call<void>('cancel_task', { name }),
+  setVoiceDirs: (dirs: string[]) => call<SetupDto>('set_voice_dirs', { dirs }),
+  setSpeechSettings: (settings: SpeechSettingsDto) =>
+    call<SetupDto>('set_speech_settings', { settings }),
+  setAudioPreset: (preset: string) => call<SetupDto>('set_audio_preset', { preset }),
+  refreshCatalog: () => call<void>('refresh_catalog'),
+  searchCatalog: (query: VoiceQueryDto) => call<CatalogVoiceDto[]>('search_catalog', { query }),
+  installedVoices: () => call<InstalledVoiceDto[]>('installed_voices'),
+  installVoice: (key: string) => call<InstalledVoiceDto[]>('install_voice', { key }),
+  removeVoice: (key: string) => call<InstalledVoiceDto[]>('remove_voice', { key }),
+  useVoice: (key: string) => call<SetupDto>('use_voice', { key }),
+  voiceSample: (key: string) => call<string>('voice_sample', { key }),
+  testSection: (bookId: string, sectionId: string, voiceKey: string, maxChars = 1000) =>
+    call<string>('test_section', { bookId, sectionId, voiceKey, maxChars }),
+
+  // Conversion jobs
+  queue: () => call<QueueDto>('queue'),
+  enqueueBook: (bookId: string, voiceKey: string | null = null) =>
+    call<JobDto>('enqueue_book', { bookId, voiceKey }),
+  jobItems: (jobId: string) => call<JobItemDto[]>('job_items', { jobId }),
+  pauseJob: (jobId: string) => call<void>('pause_job', { jobId }),
+  resumeJob: (jobId: string) => call<void>('resume_job', { jobId }),
+  cancelJob: (jobId: string) => call<void>('cancel_job', { jobId }),
+  resumeQueue: () => call<void>('resume_queue'),
+  retryJob: (jobId: string, sections: string[] = []) =>
+    call<number>('retry_job', { jobId, sections }),
+  regenerate: (jobId: string, sections: string[]) =>
+    call<number>('regenerate', { jobId, sections }),
+  diagnostics: () => call<DiagnosticsDto>('diagnostics'),
+  quitApp: () => call<void>('quit_app'),
 }
 
 /** Backend event channels, as named by `AppEvent::channel` in n2a-app. */
 export const channels = {
   libraryChanged: 'library://changed',
   chaptersChanged: 'chapters://changed',
+  taskProgress: 'task://progress',
+  jobsChanged: 'jobs://changed',
+  jobProgress: 'jobs://progress',
+  queue: 'jobs://queue',
+  closeRequested: 'app://close-requested',
 } as const
 
 export function onBackendEvent(

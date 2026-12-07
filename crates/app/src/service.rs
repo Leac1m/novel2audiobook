@@ -14,6 +14,8 @@ use crate::library::{Edit, Library};
 pub struct AppService {
     library: Library,
     sink: Arc<dyn EventSink>,
+    engine: n2a_jobs::Engine,
+    tasks: crate::api::Tasks,
 }
 
 type Res<T> = Result<T, AppErrorDto>;
@@ -28,17 +30,48 @@ fn pos(p: &PosDto) -> ContentPos {
 
 impl AppService {
     pub fn new(store: Store, sink: Arc<dyn EventSink>) -> Self {
-        Self {
-            library: Library::new(store),
-            sink,
-        }
+        Self::with_library(Library::new(store), sink)
     }
 
     pub fn open_default(sink: Arc<dyn EventSink>) -> Res<Self> {
-        Ok(Self {
-            library: Library::open_default().map_err(AppErrorDto::from)?,
+        Ok(Self::with_library(
+            Library::open_default().map_err(AppErrorDto::from)?,
             sink,
-        })
+        ))
+    }
+
+    /// Starts the job engine, which first recovers jobs an earlier run left behind.
+    fn with_library(library: Library, sink: Arc<dyn EventSink>) -> Self {
+        let store = library.shared_store();
+        let engine =
+            crate::convert::start_engine(store, Arc::new(crate::api::JobEvents(sink.clone())));
+        Self {
+            library,
+            sink,
+            engine,
+            tasks: crate::api::Tasks::default(),
+        }
+    }
+
+    pub(crate) fn engine(&self) -> &n2a_jobs::Engine {
+        &self.engine
+    }
+
+    pub(crate) fn tasks(&self) -> &crate::api::Tasks {
+        &self.tasks
+    }
+
+    pub(crate) fn event_sink(&self) -> &Arc<dyn EventSink> {
+        &self.sink
+    }
+
+    pub(crate) fn store_ref(&self) -> &Store {
+        self.library.store()
+    }
+
+    /// Stop the worker (used on quit); a running chapter is abandoned, not half-written.
+    pub fn shutdown(&self) {
+        self.engine.shutdown();
     }
 
     pub fn library(&self) -> &Library {

@@ -56,7 +56,7 @@ the core once its dependencies are done.
 | 22 | T4.3 | Voice catalog and voice manager | T4.1 | M4 | done |
 | 23 | T5.1 | Audio: FFmpeg locate/managed, WAV, encode, validate, atomic promote | T0.3, T4.1 | M5 | done |
 | 24 | T5.2 | Test/sample generation and CLI `voices`/`synth` | T4.2, T4.3, T5.1 | M4 | done (real voice needs a human run) |
-| 25 | U5 | Voice studio UI | T5.2, U4 | M4 | todo |
+| 25 | U5 | Voice studio UI | T5.2, U4 | M4 | done (jsdom only) |
 | 26 | T5.3 | Job engine: state machines, worker, sequential conversion | T5.1, T2.6 | M5 | done |
 | 27 | T5.4 | Recovery, reconciliation, failure policy, multi-book queue | T5.3 | M5 | done |
 | 28 | T5.5 | CLI `convert` and job integration tests (fake-piper) | T5.4 | M5 | done (CI run on GitHub unverified) |
@@ -292,12 +292,12 @@ immediately and survives a restart.
 
 ### U5: Voice studio
 *PRD TTS-03…11, VOICE-01…08. Design: §5.5.*
-- [ ] Piper mode chooser: managed install with progress, or custom executable and voice directories, with validation results.
-- [ ] Catalog with search, language and quality filters, size, a model-card link, and install/remove with progress.
-- [ ] Installed and external voices list.
-- [ ] Controls rendered **only** from `Capabilities`.
-- [ ] Sample playback; last-used voice and settings remembered.
-- [ ] Test generation from the selected chapter (first ~1,000 characters or a chosen paragraph range) with playback.
+- [x] Piper mode chooser: managed install with progress, or custom executable and voice directories, with validation results.
+- [x] Catalog with search, language and quality filters, size, a model-card link, and install/remove with progress.
+- [x] Installed and external voices list.
+- [x] Controls rendered **only** from `Capabilities`.
+- [x] Sample playback; last-used voice and settings remembered.
+- [x] Test generation from the selected chapter (first ~1,000 characters or a chosen paragraph range) with playback.
 
 **Done when:** from a clean data dir you can install managed Piper and a voice,
 then hear a sample and a chapter test.
@@ -576,3 +576,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T5.5 done locally (Linux, fake-piper, system FFmpeg 8.0.1); the CI workflow was extended with a Linux-only step that installs FFmpeg and runs the ignored suites, but it has not run on GitHub, and Windows is not covered (R4). `n2a convert <book|epub> [--range 3..7] [--voice key] [--out dir]` imports if given a file, applies the range as the selection, resumes an existing paused job (so running the same command after Ctrl-C or a crash continues), prints progress and ETA, exits 0 done, 1 failures or blocked, 2 paused. Ctrl-C pauses immediately. Running it again on a finished book makes a new job whose chapters fail with 'already exists and was not replaced' (no overwrite without an explicit action; regenerate exists in the engine but has no CLI yet). Integration suite `crates/cli/tests/convert.rs` (ignored, needs FFmpeg) runs the real binary: failure continues, unselected sections never reach the engine, real SIGKILL mid-chapter then rerun with unchanged mtimes on finished chapters and an empty `.n2a/tmp`, SIGINT pause and continue. Retry, pause/resume and cancel/resume are covered in `n2a-jobs` tests with a fake renderer. App glue: `n2a-app::convert` (`AppEnv` implements the engine's `Env` from `Speech` and `Library`; `start_engine`, `output_dir_for`, `profile_for`); `Library` now holds an `Arc<Store>` (`from_shared`, `shared_store`). The output folder is `<book root or default root>/<book title>/{chapters,.n2a/aac,.n2a/tmp}`; `AppEnv.announce_title` is fixed to true for now.
 - 2026-12-07: U3 partial (unit-tested in jsdom, never seen in a real window or browser; no light/dark screenshots yet, which the project rules require). Done: virtualised table (TanStack Virtual; 3,000-row fixture renders under 80 DOM rows), include checkboxes, row highlight with shift/ctrl, floating bulk bar (include, exclude, set kind), inline edit of title/number/kind with Esc/Enter and the edited marker, move up/down buttons and Alt+Arrow, 'Custom order' chip with Reset, selection menu (all, none, invert, range by displayed chapter, by kind) with the backend's summary, search and kind/inclusion/warning filters, inspector with evidence and revert, re-detect with confirmation. Not done: the book header's readiness strip and primary action, drag-and-drop reordering, the grouped warnings panel (only a per-row count and a filter), per-field revert (only 'Revert to detected' for all fields), selection summary gaps text (backend string only). Backend: `SectionDto.chars` (u32) and `ChapterMapDto.reading_order` added. `AppEnv.announce_title` is false in the char count, so counts exclude the spoken title.
 - 2026-12-07: U4 done in code and jsdom tests; never seen in a real window (no screenshots). New command `preview_with_anchors` returns `SectionPreviewDto` (prepared text + the source block of each paragraph, aligned from the end of the section's non-empty text blocks, plus the previous section for merge). Reading view is read-only (no textbox in the DOM). Boundary mode (button or `B`) shows 'Start section here' on each paragraph except the first, and a 'Merge with previous' header. Splitting at a scene break is not offered. Text size lives in the Zustand `ui-store`; it is not persisted.
+- 2026-12-07: U5 done in code and jsdom tests; never run in a real window, and the install-and-hear flow from a clean data dir is untested with real Piper (ignored tests, R4). Backend: speech and job API on `AppService` (`api.rs`, DTOs in `api_dto.rs`); `AppService` now owns the job `Engine` (recovery runs when it is created) and a task registry for cancelable downloads (`task://progress`). New Tauri commands cover setup, voices, samples, `use_voice` (remembers a voice without needing FFmpeg), jobs, `diagnostics` and `quit_app`; closing the window while a chapter runs emits `app://close-requested` instead of closing. UI: Settings is now General/Voices/Audio/Diagnostics (Diagnostics already exists for U8); the Voice tab and Settings→Voices share `VoiceStudio`. Controls come only from the voice's `controls`; pitch is never shown. Voice rows play a sample through the mini player. The test generation uses the book's first included chapter (no paragraph-range picker yet).

@@ -10,6 +10,8 @@ pub use n2a_jobs as jobs;
 pub use n2a_tts as tts;
 
 pub mod analyze;
+pub mod api;
+pub mod api_dto;
 pub mod convert;
 pub mod dto;
 pub mod events;
