@@ -58,6 +58,7 @@ impl Env {
         self.cmd(args, env).output().expect("run n2a")
     }
 
+    #[cfg_attr(not(unix), allow(dead_code))]
     fn spawn(&self, args: &[&str], env: &[(&str, &str)]) -> Child {
         self.cmd(args, env)
             .stdout(Stdio::piped())
@@ -112,6 +113,7 @@ fn book(dir: &Path, extra: &[&str]) -> PathBuf {
     path
 }
 
+#[cfg_attr(not(unix), allow(dead_code))]
 fn wait_for(what: &str, mut cond: impl FnMut() -> bool) {
     let t = Instant::now();
     while !cond() {
