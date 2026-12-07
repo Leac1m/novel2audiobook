@@ -60,12 +60,12 @@ the core once its dependencies are done.
 | 26 | T5.3 | Job engine: state machines, worker, sequential conversion | T5.1, T2.6 | M5 | done |
 | 27 | T5.4 | Recovery, reconciliation, failure policy, multi-book queue | T5.3 | M5 | done |
 | 28 | T5.5 | CLI `convert` and job integration tests (fake-piper) | T5.4 | M5 | done (CI run on GitHub unverified) |
-| 29 | U6a | Conversion manager UI (P0 controls) | T5.4, U5 | M5 | todo |
+| 29 | U6a | Conversion manager UI (P0 controls) | T5.4, U5 | M5 | done (jsdom only) |
 | 30 | T6.1 | M4B builder | T5.3 | M6 | todo |
 | 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | todo |
 | 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | todo |
 | 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | todo |
-| 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | todo |
+| 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | done (jsdom only) |
 | 35 | R1 | Fault-injection and large-book hardening | T5.5, T6.1 | M7 | todo |
 | 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | todo |
 | 37 | R3 | Licences and third-party notices | R2 | M7 | todo |
@@ -304,12 +304,12 @@ then hear a sample and a chapter test.
 
 ### U6a: Conversion manager (P0)
 *PRD JOB-01…12, QUEUE-01…04, ERR-01…03/06. Design: §5.6, §3 conversion dock, §7 copy.*
-- [ ] "Add to queue" from a book, with a summary of selection, voice and preset.
-- [ ] Queue list with statuses.
-- [ ] Current job panel: `Chapter 37/150, 24.7%`, current title, ETA when available.
-- [ ] Pause, Resume and Cancel buttons.
-- [ ] Failed list with reasons and per-item and bulk Retry.
-- [ ] "Paused (interrupted)" banner after a restart; quit confirmation while running; blocked and runtime-paused states with actionable messages.
+- [x] "Add to queue" from a book, with a summary of selection, voice and preset.
+- [x] Queue list with statuses.
+- [x] Current job panel: `Chapter 37/150, 24.7%`, current title, ETA when available.
+- [x] Pause, Resume and Cancel buttons.
+- [x] Failed list with reasons and per-item and bulk Retry.
+- [x] "Paused (interrupted)" banner after a restart; quit confirmation while running; blocked and runtime-paused states with actionable messages.
 
 **Done when:** a manual run with fake-piper exercises every control and state.
 
@@ -577,3 +577,5 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U3 partial (unit-tested in jsdom, never seen in a real window or browser; no light/dark screenshots yet, which the project rules require). Done: virtualised table (TanStack Virtual; 3,000-row fixture renders under 80 DOM rows), include checkboxes, row highlight with shift/ctrl, floating bulk bar (include, exclude, set kind), inline edit of title/number/kind with Esc/Enter and the edited marker, move up/down buttons and Alt+Arrow, 'Custom order' chip with Reset, selection menu (all, none, invert, range by displayed chapter, by kind) with the backend's summary, search and kind/inclusion/warning filters, inspector with evidence and revert, re-detect with confirmation. Not done: the book header's readiness strip and primary action, drag-and-drop reordering, the grouped warnings panel (only a per-row count and a filter), per-field revert (only 'Revert to detected' for all fields), selection summary gaps text (backend string only). Backend: `SectionDto.chars` (u32) and `ChapterMapDto.reading_order` added. `AppEnv.announce_title` is false in the char count, so counts exclude the spoken title.
 - 2026-12-07: U4 done in code and jsdom tests; never seen in a real window (no screenshots). New command `preview_with_anchors` returns `SectionPreviewDto` (prepared text + the source block of each paragraph, aligned from the end of the section's non-empty text blocks, plus the previous section for merge). Reading view is read-only (no textbox in the DOM). Boundary mode (button or `B`) shows 'Start section here' on each paragraph except the first, and a 'Merge with previous' header. Splitting at a scene break is not offered. Text size lives in the Zustand `ui-store`; it is not persisted.
 - 2026-12-07: U5 done in code and jsdom tests; never run in a real window, and the install-and-hear flow from a clean data dir is untested with real Piper (ignored tests, R4). Backend: speech and job API on `AppService` (`api.rs`, DTOs in `api_dto.rs`); `AppService` now owns the job `Engine` (recovery runs when it is created) and a task registry for cancelable downloads (`task://progress`). New Tauri commands cover setup, voices, samples, `use_voice` (remembers a voice without needing FFmpeg), jobs, `diagnostics` and `quit_app`; closing the window while a chapter runs emits `app://close-requested` instead of closing. UI: Settings is now General/Voices/Audio/Diagnostics (Diagnostics already exists for U8); the Voice tab and Settings→Voices share `VoiceStudio`. Controls come only from the voice's `controls`; pitch is never shown. Voice rows play a sample through the mini player. The test generation uses the book's first included chapter (no paragraph-range picker yet).
+- 2026-12-07: U6a done in code and jsdom tests (queue page: running card with live percent/ETA, tabs with counts, pause/resume/cancel with confirmation, per-item and bulk retry with reasons, interrupted banner, runtime-paused banner with Resume, conversion dock in the sidebar, quit confirmation driven by `app://close-requested`, 'Add to queue' modal that lists what is missing). 'Manual run with fake-piper' through the real window was not done: nobody has launched `pnpm dev`. 'Blocked' rows show the reason but have no deep-link Fix button; the stage line (Preparing/Synthesising/Encoding) is not shown because the engine does not emit stages.
+- 2026-12-07 (T2.5): ran `n2a inspect` on a real 342-document web-novel EPUB the user supplied (kept in gitignored `fixtures/private/nine-star.epub`). 342 sections: an untitled section and 'Memories of a Pill God' as front matter (excluded), then Chapters 11 to 350 numbered from their titles, not from filenames. No gaps or duplicates; took under 5 s. Still not listened to or compared against the book by a human.

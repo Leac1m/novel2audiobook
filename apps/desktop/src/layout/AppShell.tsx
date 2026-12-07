@@ -1,10 +1,14 @@
 import { BookMarked, ListMusic, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ConversionDock } from '../components/ConversionDock'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { MiniPlayer } from '../components/MiniPlayer'
 import { SetupProgressCard } from '../components/SetupProgressCard'
+import { Modal } from '../components/Dialog'
+import { Button } from '../components/ui/button'
+import { useBackendSync } from '../lib/backend-sync'
+import { ipc } from '../lib/ipc'
 import { cn } from '../lib/utils'
 
 const NAV = [
@@ -17,6 +21,9 @@ const NAV = [
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false)
   const navigate = useNavigate()
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const askQuit = useCallback(() => setConfirmQuit(true), [])
+  useBackendSync(askQuit)
 
   // Ctrl/Cmd+1..3 switch between the main areas.
   useEffect(() => {
@@ -91,6 +98,22 @@ export function AppShell() {
         </main>
       </div>
       <MiniPlayer />
+      <Modal
+        open={confirmQuit}
+        onOpenChange={setConfirmQuit}
+        title="Quit while converting?"
+        description="The chapter being made now will be stopped and made again later. Finished chapters are saved, and you can resume from the queue."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setConfirmQuit(false)}>
+              Keep converting
+            </Button>
+            <Button variant="destructive" onClick={() => void ipc.quitApp()}>
+              Quit
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }

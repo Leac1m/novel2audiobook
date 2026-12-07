@@ -6,6 +6,7 @@ import { ipc } from '../../lib/ipc'
 import { cn } from '../../lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useOutputRoot, useSetBookOutputRoot } from '../../lib/queries'
+import { AddToQueue } from './AddToQueue'
 import { OutputFolder } from '../settings/OutputFolder'
 
 export const BOOK_TABS = ['overview', 'chapters', 'preview', 'voice', 'output'] as const
@@ -29,6 +30,7 @@ export function BookPage() {
       <PageHeader
         crumbs={[{ label: 'Library', to: '/library' }, { label: data?.title ?? '…' }]}
         title={data?.title ?? 'Book'}
+        action={data ? <AddToQueue book={data} /> : undefined}
       />
       {data && (
         <div className="flex items-center gap-4 px-6 pb-4">
