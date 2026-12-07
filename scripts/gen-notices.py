@@ -103,6 +103,10 @@ def main():
         ok = True
         if not OUT.exists() or OUT.read_text() != text:
             print("THIRD_PARTY_NOTICES.md is out of date; run python3 scripts/gen-notices.py")
+            import difflib
+            old = OUT.read_text().splitlines() if OUT.exists() else []
+            for line in list(difflib.unified_diff(old, text.splitlines(), "committed", "generated", lineterm="", n=0))[:40]:
+                print(line)
             ok = False
         for b in bad:
             print("licence needs a decision:", b)
