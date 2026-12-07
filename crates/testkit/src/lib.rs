@@ -38,7 +38,7 @@ fn find_fake_piper() -> Option<std::path::PathBuf> {
     let found = exe
         .ancestors()
         .skip(1)
-        .take(3)
+        .take(8)
         .map(|d| d.join(name))
         .find(|p| p.is_file());
     if found.is_none() {
