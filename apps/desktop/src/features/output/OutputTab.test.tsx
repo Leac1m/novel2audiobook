@@ -17,7 +17,7 @@ const file = (n: number, status = 'completed') => ({
 const out: BookOutputDto = {
   output_dir: '/o',
   job_id: 'j1',
-  files: [file(1), file(2, 'missing')],
+  files: [file(1), file(2, 'missing'), file(3, 'stale')],
   m4b: { status: 'not_built', path: null, size_mb: 0, duration_seconds: 0, error: null },
 }
 const buildM4b = vi.fn().mockResolvedValue({})
@@ -86,5 +86,25 @@ describe('OutputTab', () => {
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Build M4B' }))
     await waitFor(() => expect(buildM4b).toHaveBeenCalledWith('b1'))
+  })
+
+  it('flags out-of-date chapters and remakes only when asked', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/book/b1/output']}>
+          <Routes>
+            <Route path="book/:id/output" element={<OutputTab />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Out of date')).toBeInTheDocument()
+    expect(screen.getByText(/Nothing is remade unless you ask/)).toBeInTheDocument()
+    regenerate.mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Regenerate 1' }))
+    expect(regenerate).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Replace 1 files' }))
+    await waitFor(() => expect(regenerate).toHaveBeenCalledWith('j1', ['s3']))
   })
 })

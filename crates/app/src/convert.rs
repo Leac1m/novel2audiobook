@@ -179,3 +179,22 @@ pub fn section_chars(
         })
         .unwrap_or(0)
 }
+
+/// The hash a chapter would get if it were converted now with a job's profile, or `None`
+/// when the section no longer exists. Compared with the stored hash to flag stale audio.
+pub fn current_text_hash(
+    o: &crate::library::OpenedBook,
+    id: SectionId,
+    profile_hash: &str,
+) -> Option<String> {
+    let s = o.map.section(id)?;
+    let t = prepare_text(
+        &o.content,
+        s.range,
+        s.title(),
+        PrepareOptions {
+            announce_title: true,
+        },
+    );
+    Some(n2a_core::text_hash(&t, profile_hash))
+}

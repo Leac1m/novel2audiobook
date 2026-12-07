@@ -365,3 +365,42 @@ fn m4b_has_one_chapter_per_title_in_order_and_a_broken_input_leaves_mp3s_alone()
         "scratch files are removed"
     );
 }
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_renamed_chapter_is_flagged_stale_and_only_remade_on_command() {
+    let e = Env::new();
+    let epub = book(e.dir.path(), &["", "", ""]);
+    assert_eq!(e.convert(&epub, &[], &[]).status.code(), Some(0));
+    let dir = e.book_dir();
+    let files = mp3s(&dir);
+    let mtimes = |v: &[PathBuf]| -> Vec<_> {
+        v.iter()
+            .map(|p| {
+                std::fs::metadata(p)
+                    .expect("meta")
+                    .modified()
+                    .expect("mtime")
+            })
+            .collect()
+    };
+    let before = mtimes(&files);
+    let listed = text(&e.run(&["output", "Test Book"], &[]));
+    assert!(!listed.contains("STALE"), "{listed}");
+
+    let r = e.run(&["rename", "Test Book", "2", "A Different Name"], &[]);
+    assert!(r.status.success(), "{}", text(&r));
+    let listed = text(&e.run(&["output", "Test Book"], &[]));
+    assert_eq!(listed.matches("STALE").count(), 1, "{listed}");
+    assert_eq!(mtimes(&mp3s(&dir)), before, "flagging changes no files");
+
+    std::thread::sleep(Duration::from_millis(1100));
+    let g = e.run(&["regenerate", "Test Book"], &[]);
+    assert_eq!(g.status.code(), Some(0), "{}", text(&g));
+    let after = mtimes(&mp3s(&dir));
+    assert_eq!(after[0], before[0]);
+    assert_ne!(after[1], before[1], "the stale chapter was remade");
+    assert_eq!(after[2], before[2]);
+    let listed = text(&e.run(&["output", "Test Book"], &[]));
+    assert!(!listed.contains("STALE"), "{listed}");
+}

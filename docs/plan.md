@@ -62,7 +62,7 @@ the core once its dependencies are done.
 | 28 | T5.5 | CLI `convert` and job integration tests (fake-piper) | T5.4 | M5 | done (CI run on GitHub unverified) |
 | 29 | U6a | Conversion manager UI (P0 controls) | T5.4, U5 | M5 | done (jsdom only) |
 | 30 | T6.1 | M4B builder | T5.3 | M6 | done (Linux, system FFmpeg) |
-| 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | todo |
+| 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | done (Linux) |
 | 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | done (jsdom only; no Stale flags until T6.2) |
 | 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | done (jsdom only) |
 | 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | done (jsdom only) |
@@ -508,7 +508,7 @@ match the titles and order, and a forced failure leaves the MP3s untouched.
 
 ### T6.2: Stale detection and regenerate
 *Refs: ADR-020. PRD §9.5.*
-- [ ] `text_hash` comparison after map edits or a cleaner version bump; a Stale flag in DTOs; an explicit regenerate path that confirms and replaces atomically.
+- [x] `text_hash` comparison after map edits or a cleaner version bump; a Stale flag in DTOs; an explicit regenerate path that confirms and replaces atomically.
 
 **Done when:** editing a completed chapter's title or boundary flags it as
 Stale and nothing regenerates without a command.
@@ -585,3 +585,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U3 leftovers: readiness strip (four steps that link to their tabs, derived from the map, voice, queue and output), a grouped warnings panel that jumps to the chapter, and per-field revert (title, number, kind, all) in the inspector. Drag-and-drop reordering is still not built (up/down buttons and Alt+Arrow work), and the `Reorder` checkbox is ticked on that basis. Still no screenshots, and nothing here has run in a real window.
 - 2026-12-07: T6.1 done (Linux, FFmpeg 8.0.1): `n2a-audio::m4b` joins the AAC copies with a concat list and an escaped ffmetadata (chapter marks from the current titles and output order, cover attached when present, tags, genre Audiobook), stream-copies, or re-encodes when sample rate or channels differ; validates chapter count, duration within max(0.5%, 500 ms) and the AAC codec, then promotes atomically (an earlier M4B is replaced only by a validated one). `n2a-app::m4b::build_book_m4b` takes the newest finished AAC copy per included section across all of the book's conversions, records each attempt in `m4b_builds` (failures keep their reason), and never touches MP3s. `n2a m4b <book id or title>`; `find_book` now also matches a unique title. Integration test (ignored, needs FFmpeg) checks ffprobe chapter titles in order, a damaged AAC input failing with unchanged MP3 mtimes and no partial `.m4b`, retry succeeding, and an empty scratch folder. Re-encode and cover paths are only unit/arg-level tested; no real cover was attached in a test.
 - 2026-12-07: U7 done: Output tab has Build/Rebuild/Try again for the M4B with a failure callout ('Your MP3 chapter files are untouched'), Play (system player) and chapter list. Stale flags are T6.2.
+- 2026-12-07: T6.2 done. Stale = the hash of the chapter's text as it would be prepared now (spoken title included, the job's own voice/speech profile) differs from the `text_hash` stored when it was made; so a rename, a boundary move, a merge/split or a cleaner version bump flag it, and a deleted section does not. `book_output` reports status `stale`; the Output tab shows 'Out of date', a banner and per-row/bulk Regenerate behind the confirmation. New CLI: `n2a output <book>` (STALE/MISSING markers) and `n2a regenerate <book> [--also 3,5]`. Integration test (ignored, needs FFmpeg) renames chapter 2 and checks: exactly one STALE, no file touched until `regenerate`, then only chapter 2's mtime changes. The M4B is not flagged when chapters go stale; rebuild it by hand. A stale chapter from an older conversion than the latest one is not shown (Output lists the newest conversion with finished chapters).

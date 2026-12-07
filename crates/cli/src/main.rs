@@ -86,6 +86,18 @@ enum Command {
         /// A library book id (or its start).
         book: String,
     },
+    /// List a book's finished chapter files and flag the ones whose text changed since.
+    Output {
+        /// A library book id (or its start) or part of its title.
+        book: String,
+    },
+    /// Remake the chapters flagged as out of date (never happens on its own).
+    Regenerate {
+        book: String,
+        /// Also remake these chapter file numbers even if they are not stale, e.g. `3,5`.
+        #[arg(long, value_delimiter = ',')]
+        also: Vec<u32>,
+    },
     /// Print the prepared text of one section (its number in the `chapters` table).
     Text {
         epub: PathBuf,
@@ -204,6 +216,12 @@ fn main() -> Result<std::process::ExitCode> {
         }
         Command::M4b { book } => {
             return speech_cmds::m4b(&Library::open_default()?, book);
+        }
+        Command::Output { book } => {
+            return speech_cmds::output(&Library::open_default()?, book);
+        }
+        Command::Regenerate { book, also } => {
+            return speech_cmds::regenerate(&Library::open_default()?, book, also);
         }
         Command::Runtime(c) => speech_cmds::runtime(&Library::open_default()?, c)?,
         Command::Ffmpeg(c) => speech_cmds::ffmpeg(&Library::open_default()?, c)?,

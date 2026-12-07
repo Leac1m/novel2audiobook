@@ -60,6 +60,7 @@ export function OutputTab() {
   const data = out.data
   const m4b = data?.m4b
   const files = data?.files ?? []
+  const stale = files.filter((f) => f.status === 'stale')
   const total = files.reduce((n, f) => n + f.duration_seconds, 0)
   const toggle = (sid: string) => {
     const n = new Set(picked)
@@ -176,6 +177,26 @@ export function OutputTab() {
             )}
           </span>
         </div>
+        {stale.length > 0 && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-control border border-warning/50 bg-muted p-3 text-sm"
+          >
+            <span className="flex-1">
+              {stale.length} {stale.length === 1 ? 'chapter has' : 'chapters have'} changed since
+              the audio was made. Nothing is remade unless you ask.
+            </span>
+            <Button
+              size="sm"
+              onClick={() => {
+                setPicked(new Set(stale.map((f) => f.section_id)))
+                setConfirm(true)
+              }}
+            >
+              Regenerate {stale.length}
+            </Button>
+          </div>
+        )}
         {files.length === 0 ? (
           <p className="text-muted-foreground">No chapters have been converted yet.</p>
         ) : (
@@ -200,9 +221,33 @@ export function OutputTab() {
                   {f.size_mb.toFixed(1)} MB
                 </span>
                 <StatusBadge
-                  status={f.status === 'completed' ? 'completed' : 'failed'}
-                  label={f.status === 'completed' ? 'Completed' : 'File missing'}
+                  status={
+                    f.status === 'completed'
+                      ? 'completed'
+                      : f.status === 'stale'
+                        ? 'stale'
+                        : 'failed'
+                  }
+                  label={
+                    f.status === 'completed'
+                      ? 'Completed'
+                      : f.status === 'stale'
+                        ? 'Out of date'
+                        : 'File missing'
+                  }
                 />
+                {f.status === 'stale' && (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => {
+                      setPicked(new Set([f.section_id]))
+                      setConfirm(true)
+                    }}
+                  >
+                    Regenerate
+                  </Button>
+                )}
                 <Button
                   size="icon-sm"
                   variant="ghost"

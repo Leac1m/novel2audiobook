@@ -478,3 +478,93 @@ pub fn m4b(lib: &Library, book: String) -> Result<std::process::ExitCode> {
         }
     }
 }
+
+fn service() -> Result<n2a_app::service::AppService> {
+    n2a_app::service::AppService::open_default(std::sync::Arc::new(n2a_app::events::NullSink))
+        .map_err(|e| anyhow::anyhow!("{} ({})", e.message, e.code))
+}
+
+/// `n2a output <book>`: the finished files and which of them are stale.
+pub fn output(lib: &Library, book: String) -> Result<std::process::ExitCode> {
+    let id = lib
+        .find_book(&book)?
+        .with_context(|| format!("no book matches “{book}”"))?
+        .id;
+    let out = service()?
+        .book_output(&id.to_string())
+        .map_err(|e| anyhow::anyhow!("{}", e.message))?;
+    match &out.output_dir {
+        None => println!("nothing has been converted yet"),
+        Some(d) => println!("{d}"),
+    }
+    for f in &out.files {
+        let mark = match f.status.as_str() {
+            "stale" => "STALE  ",
+            "missing" => "MISSING",
+            _ => "ok     ",
+        };
+        println!(
+            "{mark} {}  {} s  {:.1} MB",
+            f.file_name, f.duration_seconds, f.size_mb
+        );
+    }
+    println!("m4b: {}", out.m4b.status);
+    let stale = out.files.iter().filter(|f| f.status == "stale").count();
+    if stale > 0 {
+        println!("{stale} chapter(s) are out of date; run `n2a regenerate` to remake them");
+    }
+    Ok(std::process::ExitCode::SUCCESS)
+}
+
+/// `n2a regenerate <book>`: remake stale chapters (plus any named with --also) and wait.
+pub fn regenerate(lib: &Library, book: String, also: Vec<u32>) -> Result<std::process::ExitCode> {
+    let id = lib
+        .find_book(&book)?
+        .with_context(|| format!("no book matches “{book}”"))?
+        .id;
+    let svc = service()?;
+    let out = svc
+        .book_output(&id.to_string())
+        .map_err(|e| anyhow::anyhow!("{}", e.message))?;
+    let job = out
+        .job_id
+        .clone()
+        .context("nothing has been converted yet")?;
+    let ids: Vec<String> = out
+        .files
+        .iter()
+        .filter(|f| {
+            f.status == "stale"
+                || also.iter().any(|n| {
+                    f.file_name.starts_with(&format!("{n:0>3} "))
+                        || f.file_name.starts_with(&format!("{n} "))
+                })
+        })
+        .map(|f| f.section_id.clone())
+        .collect();
+    if ids.is_empty() {
+        println!("nothing is out of date");
+        return Ok(std::process::ExitCode::SUCCESS);
+    }
+    println!("remaking {} chapter(s)", ids.len());
+    svc.regenerate(&job, ids)
+        .map_err(|e| anyhow::anyhow!("{}", e.message))?;
+    loop {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let q = svc.queue().map_err(|e| anyhow::anyhow!("{}", e.message))?;
+        let Some(j) = q.jobs.iter().find(|j| j.id == job) else {
+            break;
+        };
+        if !matches!(j.status.as_str(), "queued" | "running") {
+            println!("finished: {}, {} failed", j.status, j.failed);
+            svc.shutdown();
+            return Ok(if j.failed == 0 {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(1)
+            });
+        }
+    }
+    svc.shutdown();
+    Ok(std::process::ExitCode::from(1))
+}

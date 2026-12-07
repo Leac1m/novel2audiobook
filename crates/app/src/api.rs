@@ -696,25 +696,39 @@ impl AppService {
             if !items.iter().any(|i| i.status == ItemStatus::Completed) {
                 continue;
             }
-            let map = self.library().open_book(id).ok().map(|o| o.map);
+            let opened = self.library().open_book(id).ok();
+            let map = opened.as_ref().map(|o| &o.map);
+            let profile_hash =
+                serde_json::from_value::<n2a_jobs::JobProfile>(job.tts_profile.clone())
+                    .map(|p| p.hash())
+                    .unwrap_or_default();
             let mut files: Vec<OutputFileDto> = items
                 .into_iter()
                 .filter(|i| i.status == ItemStatus::Completed)
                 .filter_map(|i| {
                     let path = i.mp3_path?;
                     let title = map
-                        .as_ref()
                         .and_then(|m| m.section(i.section_id))
                         .map(|s| s.title().to_string())
                         .unwrap_or_default();
+                    // ADR-020: flag, never regenerate on our own.
+                    let stale = match (&opened, i.text_hash.as_deref()) {
+                        (Some(o), Some(old)) => {
+                            crate::convert::current_text_hash(o, i.section_id, &profile_hash)
+                                .is_some_and(|now| now != old)
+                        }
+                        _ => false,
+                    };
                     Some(OutputFileDto {
                         section_id: i.section_id.to_string(),
                         title,
                         file_name: i.file_name.unwrap_or_default(),
-                        status: if path.exists() {
-                            "completed"
-                        } else {
+                        status: if !path.exists() {
                             "missing"
+                        } else if stale {
+                            "stale"
+                        } else {
+                            "completed"
                         }
                         .into(),
                         path: path.display().to_string(),
@@ -919,5 +933,91 @@ mod output_tests {
         let r = s.import_epub(&p, false).expect("import");
         let o = s.book_output(&r.book.id).expect("output");
         assert!(o.files.is_empty() && o.output_dir.is_none());
+    }
+}
+
+#[cfg(test)]
+mod stale_tests {
+    use super::*;
+    use crate::events::NullSink;
+
+    use n2a_jobs::JobProfile;
+    use n2a_store::{AppDirs, Job, JobItem, Store};
+    use n2a_tts::{SpeechSettings, VoiceRef};
+
+    #[test]
+    fn editing_a_title_flags_the_chapter_stale_and_nothing_regenerates() {
+        let t = tempfile::tempdir().expect("dir");
+        let s = AppService::new(
+            Store::open(AppDirs::at(t.path().join("data"))).expect("store"),
+            Arc::new(NullSink),
+        );
+        let bytes = n2a_testkit::corpus::corpus()
+            .into_iter()
+            .find(|f| f.name == "epub3_basic")
+            .expect("fx")
+            .bytes();
+        let p = t.path().join("b.epub");
+        std::fs::write(&p, bytes).expect("write");
+        let r = s.import_epub(&p, false).expect("import");
+        let bid = crate::dto::parse_book(&r.book.id).expect("id");
+        let o = s.library().open_book(bid).expect("open");
+        let profile = JobProfile {
+            voice: VoiceRef::new("v", "/v.onnx"),
+            speech: SpeechSettings::default(),
+        };
+        let mut job = Job::new(
+            bid,
+            0,
+            serde_json::to_value(&profile).expect("json"),
+            "standard",
+            t.path().join("out"),
+        );
+        job.status = JobStatus::Completed;
+        let mut items = vec![];
+        for (i, sec) in o.map.in_output_order().into_iter().enumerate() {
+            let mp3 = t.path().join(format!("{i}.mp3"));
+            std::fs::write(&mp3, b"x").expect("mp3");
+            let mut it = JobItem::pending(job.id, sec.id, i as u32);
+            it.status = ItemStatus::Completed;
+            it.mp3_path = Some(mp3);
+            it.file_name = Some(format!("{i}.mp3"));
+            it.text_hash = crate::convert::current_text_hash(&o, sec.id, &profile.hash());
+            items.push(it);
+        }
+        s.store_ref().insert_job(&job, &items).expect("insert");
+
+        let before = s.book_output(&r.book.id).expect("output");
+        assert!(
+            before.files.iter().all(|f| f.status == "completed"),
+            "{:?}",
+            before.files
+        );
+
+        let first = o.map.in_output_order()[0].id.to_string();
+        s.edit_chapter_map(
+            &r.book.id,
+            crate::dto::ChapterEditDto::SetTitle {
+                section_id: first.clone(),
+                title: "A New Name".into(),
+            },
+        )
+        .expect("edit");
+        let after = s.book_output(&r.book.id).expect("output");
+        let stale: Vec<_> = after
+            .files
+            .iter()
+            .filter(|f| f.status == "stale")
+            .map(|f| f.section_id.clone())
+            .collect();
+        assert_eq!(stale, vec![first], "only the edited chapter is stale");
+        assert!(
+            s.queue()
+                .expect("queue")
+                .jobs
+                .iter()
+                .all(|j| j.status == "completed"),
+            "nothing was requeued"
+        );
     }
 }
