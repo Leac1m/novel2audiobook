@@ -310,6 +310,10 @@ async fn book_output(
     Ok(out)
 }
 #[tauri::command]
+async fn build_m4b(state: State<'_, AppState>, book_id: String) -> Res<M4bDto> {
+    blocking(&state, move |s| s.build_m4b(&book_id)).await
+}
+#[tauri::command]
 async fn diagnostics(state: State<'_, AppState>) -> Res<DiagnosticsDto> {
     blocking(&state, |s| s.diagnostics()).await
 }
@@ -394,6 +398,7 @@ pub fn run() {
             regenerate,
             diagnostics,
             book_output,
+            build_m4b,
             quit_app,
         ])
         .run(tauri::generate_context!())

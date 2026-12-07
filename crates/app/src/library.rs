@@ -109,6 +109,16 @@ impl Library {
             .into_iter()
             .filter(|b| b.id.to_string().starts_with(text))
             .collect();
+        if hits.is_empty() {
+            // Not an id: accept a title (or part of one) when it names exactly one book.
+            let needle = text.to_lowercase();
+            hits = self
+                .store
+                .list_books()?
+                .into_iter()
+                .filter(|b| b.title.to_lowercase().contains(&needle))
+                .collect();
+        }
         Ok(if hits.len() == 1 { hits.pop() } else { None })
     }
 

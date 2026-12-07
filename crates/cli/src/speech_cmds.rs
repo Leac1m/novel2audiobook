@@ -449,3 +449,32 @@ pub fn convert(
         _ => ExitCode::from(1),
     })
 }
+
+/// Build the M4B for a library book. Exit 0 on success, 1 on failure (the MP3s are untouched).
+pub fn m4b(lib: &Library, book: String) -> Result<std::process::ExitCode> {
+    let id = lib
+        .find_book(&book)?
+        .with_context(|| format!("no book matches “{book}”"))?
+        .id;
+    let cancel = n2a_app::audio::CancelToken::new();
+    let flag = cancel.clone();
+    ctrlc::set_handler(move || flag.cancel()).context("could not install the Ctrl-C handler")?;
+    match n2a_app::m4b::build_book_m4b(lib, id, &cancel) {
+        Ok(o) => {
+            println!(
+                "built {} ({} chapters, {} s, {:.1} MB{})",
+                o.path.display(),
+                o.chapters,
+                o.duration_ms / 1000,
+                o.size as f64 / 1_048_576.0,
+                if o.reencoded { ", re-encoded" } else { "" }
+            );
+            Ok(std::process::ExitCode::SUCCESS)
+        }
+        Err(e) => {
+            println!("the M4B could not be built: {e}");
+            println!("your MP3 chapter files are untouched; run the command again to retry");
+            Ok(std::process::ExitCode::from(1))
+        }
+    }
+}

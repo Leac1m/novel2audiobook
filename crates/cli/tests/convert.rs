@@ -281,3 +281,87 @@ fn ctrl_c_pauses_and_running_again_continues() {
     assert_eq!(o.status.code(), Some(0), "{}", text(&o));
     assert_eq!(mp3s(&dir).len(), 3);
 }
+
+fn ffprobe_chapters(path: &Path) -> Vec<String> {
+    let o = Command::new("ffprobe")
+        .args(["-v", "error", "-show_chapters", "-of", "json"])
+        .arg(path)
+        .output()
+        .expect("ffprobe");
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).expect("json");
+    v["chapters"]
+        .as_array()
+        .expect("chapters")
+        .iter()
+        .map(|c| c["tags"]["title"].as_str().expect("title").to_string())
+        .collect()
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn m4b_has_one_chapter_per_title_in_order_and_a_broken_input_leaves_mp3s_alone() {
+    let e = Env::new();
+    let epub = book(e.dir.path(), &["", "", ""]);
+    let o = e.convert(&epub, &[], &[]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let dir = e.book_dir();
+    let mp3_times: Vec<_> = mp3s(&dir)
+        .iter()
+        .map(|p| {
+            std::fs::metadata(p)
+                .expect("meta")
+                .modified()
+                .expect("mtime")
+        })
+        .collect();
+
+    // A damaged AAC copy: the build must fail, say so, and leave every MP3 as it was.
+    let aac: Vec<PathBuf> = std::fs::read_dir(dir.join(".n2a/aac"))
+        .expect("aac dir")
+        .flatten()
+        .map(|d| d.path())
+        .collect();
+    let victim = aac[0].clone();
+    let good = std::fs::read(&victim).expect("read");
+    std::fs::write(&victim, b"not audio").expect("damage");
+    let bad = e.run(&["m4b", "Test Book"], &[]);
+    assert_eq!(bad.status.code(), Some(1), "{}", text(&bad));
+    assert!(
+        text(&bad).contains("MP3 chapter files are untouched"),
+        "{}",
+        text(&bad)
+    );
+    assert!(!dir.join("Test Book.m4b").exists(), "no partial audiobook");
+    let after: Vec<_> = mp3s(&dir)
+        .iter()
+        .map(|p| {
+            std::fs::metadata(p)
+                .expect("meta")
+                .modified()
+                .expect("mtime")
+        })
+        .collect();
+    assert_eq!(mp3_times, after);
+
+    // Retry after the damage is gone.
+    std::fs::write(&victim, good).expect("restore");
+    let ok = e.run(&["m4b", "Test Book"], &[]);
+    assert_eq!(ok.status.code(), Some(0), "{}", text(&ok));
+    let m4b = dir.join("Test Book.m4b");
+    assert!(m4b.is_file());
+    assert_eq!(
+        ffprobe_chapters(&m4b),
+        vec![
+            "Chapter 1: Part 1",
+            "Chapter 2: Part 2",
+            "Chapter 3: Part 3"
+        ]
+    );
+    assert_eq!(
+        std::fs::read_dir(dir.join(".n2a/tmp/m4b"))
+            .map(|d| d.count())
+            .unwrap_or(0),
+        0,
+        "scratch files are removed"
+    );
+}

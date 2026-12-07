@@ -10,6 +10,8 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { Button } from '../../components/ui/button'
 import { useAudio } from '../../lib/audio-store'
 import { ipc } from '../../lib/ipc'
+import { useJobsUi } from '../../lib/jobs-store'
+import { TaskBar } from '../voice/TaskBar'
 import { useOutputRoot, useSetBookOutputRoot } from '../../lib/queries'
 import { OutputFolder } from '../settings/OutputFolder'
 
@@ -33,6 +35,21 @@ export function OutputTab() {
   const play = useAudio((s) => s.play)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState(false)
+  const [building, setBuilding] = useState(false)
+  const build = async () => {
+    setBuilding(true)
+    useJobsUi.getState().setTask(`m4b:${id}`, null)
+    try {
+      await ipc.buildM4b(id)
+      toast.success('The audiobook file is ready')
+    } catch (e) {
+      toast.error(toAppError(e).message)
+    } finally {
+      useJobsUi.getState().clearTask(`m4b:${id}`)
+      setBuilding(false)
+      void qc.invalidateQueries({ queryKey: ['book-output', id] })
+    }
+  }
 
   if (out.error)
     return (
@@ -41,6 +58,7 @@ export function OutputTab() {
       </div>
     )
   const data = out.data
+  const m4b = data?.m4b
   const files = data?.files ?? []
   const total = files.reduce((n, f) => n + f.duration_seconds, 0)
   const toggle = (sid: string) => {
@@ -79,15 +97,52 @@ export function OutputTab() {
         )}
       </section>
 
-      <section aria-labelledby="m4b-h" className="rounded-card border border-border p-4">
+      <section aria-labelledby="m4b-h" className="space-y-2 rounded-card border border-border p-4">
         <h2 id="m4b-h" className="text-lg font-semibold">
           Audiobook file (M4B)
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {data?.m4b_status === 'not_built'
-            ? 'Not built. Building one chaptered M4B file from your MP3s is not available yet; your MP3 chapter files below are complete on their own.'
-            : data?.m4b_status}
-        </p>
+        {m4b?.status === 'completed' ? (
+          <p className="text-sm">
+            Built · {fmt(m4b.duration_seconds)} · {m4b.size_mb.toFixed(0)} MB
+            <span className="block break-all font-mono text-xs text-muted-foreground">
+              {m4b.path}
+            </span>
+          </p>
+        ) : m4b?.status === 'failed' ? (
+          <div role="alert" className="rounded-control border border-destructive/40 p-3 text-sm">
+            <p className="font-medium text-destructive">
+              Building the M4B failed. Your MP3 chapter files are untouched.
+            </p>
+            {m4b.error && <p className="mt-1 text-muted-foreground">{m4b.error}</p>}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Not built. This joins your finished chapters into one audiobook file with chapter marks.
+          </p>
+        )}
+        {building && <TaskBar task={`m4b:${id}`} label="Building…" />}
+        <div className="flex gap-2">
+          <Button size="sm" disabled={files.length === 0 || building} onClick={() => void build()}>
+            {building
+              ? 'Building…'
+              : m4b?.status === 'completed'
+                ? 'Rebuild M4B'
+                : m4b?.status === 'failed'
+                  ? 'Try again'
+                  : 'Build M4B'}
+          </Button>
+          {m4b?.status === 'completed' && m4b.path && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void openPath(m4b.path ?? '').catch(() => toast.error('Could not open the file.'))
+              }
+            >
+              <Play /> Play
+            </Button>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="files-h" className="space-y-3">

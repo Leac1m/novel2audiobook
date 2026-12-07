@@ -16,5 +16,6 @@ pub mod convert;
 pub mod dto;
 pub mod events;
 pub mod library;
+pub mod m4b;
 pub mod service;
 pub mod speech;

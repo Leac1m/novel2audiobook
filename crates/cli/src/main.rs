@@ -81,6 +81,11 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Build the book's chaptered M4B from its finished chapters.
+    M4b {
+        /// A library book id (or its start).
+        book: String,
+    },
     /// Print the prepared text of one section (its number in the `chapters` table).
     Text {
         epub: PathBuf,
@@ -196,6 +201,9 @@ fn main() -> Result<std::process::ExitCode> {
             out,
         } => {
             return speech_cmds::convert(&Library::open_default()?, book, range, voice, out);
+        }
+        Command::M4b { book } => {
+            return speech_cmds::m4b(&Library::open_default()?, book);
         }
         Command::Runtime(c) => speech_cmds::runtime(&Library::open_default()?, c)?,
         Command::Ffmpeg(c) => speech_cmds::ffmpeg(&Library::open_default()?, c)?,

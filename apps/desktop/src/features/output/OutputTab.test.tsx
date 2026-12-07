@@ -18,8 +18,9 @@ const out: BookOutputDto = {
   output_dir: '/o',
   job_id: 'j1',
   files: [file(1), file(2, 'missing')],
-  m4b_status: 'not_built',
+  m4b: { status: 'not_built', path: null, size_mb: 0, duration_seconds: 0, error: null },
 }
+const buildM4b = vi.fn().mockResolvedValue({})
 const regenerate = vi.fn().mockResolvedValue(1)
 vi.mock('@tauri-apps/plugin-opener', () => ({ openPath: vi.fn() }))
 vi.mock('../../lib/ipc', async (orig) => {
@@ -43,6 +44,7 @@ vi.mock('../../lib/ipc', async (orig) => {
         }),
       outputRoot: () => Promise.resolve('/root'),
       regenerate: (...a: unknown[]) => regenerate(...a),
+      buildM4b: (...a: unknown[]) => buildM4b(...a),
     },
   }
 })
@@ -69,5 +71,20 @@ describe('OutputTab', () => {
     expect(regenerate).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Replace 1 files' }))
     await waitFor(() => expect(regenerate).toHaveBeenCalledWith('j1', ['s1']))
+  })
+
+  it('builds the M4B on request', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/book/b1/output']}>
+          <Routes>
+            <Route path="book/:id/output" element={<OutputTab />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Build M4B' }))
+    await waitFor(() => expect(buildM4b).toHaveBeenCalledWith('b1'))
   })
 })

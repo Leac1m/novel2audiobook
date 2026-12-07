@@ -183,6 +183,16 @@ pub struct BookOutputDto {
     /// The conversion these files belong to (needed to regenerate them).
     pub job_id: Option<String>,
     pub files: Vec<OutputFileDto>,
-    /// `not_built` until the M4B builder exists (T6.1).
-    pub m4b_status: String,
+    pub m4b: M4bDto,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct M4bDto {
+    /// `not_built`, `running`, `completed` or `failed`.
+    pub status: String,
+    pub path: Option<String>,
+    pub size_mb: f32,
+    pub duration_seconds: u32,
+    pub error: Option<String>,
 }

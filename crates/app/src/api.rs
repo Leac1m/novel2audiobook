@@ -728,15 +728,64 @@ impl AppService {
                 output_dir: Some(job.output_dir.display().to_string()),
                 job_id: Some(job.id.to_string()),
                 files,
-                m4b_status: "not_built".into(),
+                m4b: self.m4b_dto(id),
             });
         }
         Ok(BookOutputDto {
             output_dir: None,
             job_id: None,
             files: vec![],
-            m4b_status: "not_built".into(),
+            m4b: self.m4b_dto(id),
         })
+    }
+
+    fn m4b_dto(&self, book: n2a_core::BookId) -> M4bDto {
+        let none = M4bDto {
+            status: "not_built".into(),
+            path: None,
+            size_mb: 0.0,
+            duration_seconds: 0,
+            error: None,
+        };
+        let Ok(Some(b)) = self.store_ref().latest_build_for_book(book) else {
+            return none;
+        };
+        let (size, secs) = match (&b.path, b.status) {
+            (Some(p), n2a_core::BuildStatus::Completed) if p.is_file() => (
+                std::fs::metadata(p).map_or(0, |m| m.len()),
+                self.speech()
+                    .ffmpeg()
+                    .ok()
+                    .and_then(|(ff, _)| n2a_audio::probe(&ff, p, &CancelToken::new()).ok())
+                    .map_or(0, |i| i.duration_ms / 1000),
+            ),
+            _ => (0, 0),
+        };
+        let missing = matches!(b.status, n2a_core::BuildStatus::Completed) && size == 0;
+        M4bDto {
+            status: if missing {
+                "not_built"
+            } else {
+                b.status.as_str()
+            }
+            .into(),
+            path: b.path.as_ref().map(|p| p.display().to_string()),
+            size_mb: size as f32 / 1_048_576.0,
+            duration_seconds: secs as u32,
+            error: b.error,
+        }
+    }
+
+    /// Build or rebuild the M4B. The MP3s are never touched; a failure is recorded and retryable.
+    pub fn build_m4b(&self, book_id: &str) -> Res<M4bDto> {
+        let id = crate::dto::parse_book(book_id)?;
+        let task = format!("m4b:{book_id}");
+        let token = self.tasks().start(&task);
+        let r = crate::m4b::build_book_m4b(self.library(), id, &token);
+        self.tasks().finish(&task);
+        self.emit_event(AppEvent::JobsChanged);
+        r.map_err(|e| speech_err(e).with_book(id))?;
+        Ok(self.m4b_dto(id))
     }
 
     // ---- Diagnostics ----

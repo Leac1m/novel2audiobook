@@ -6,6 +6,7 @@ import type { AppErrorDto } from '../bindings/AppErrorDto'
 import type { AppEvent } from '../bindings/AppEvent'
 import type { BookDto } from '../bindings/BookDto'
 import type { SectionPreviewDto } from '../bindings/SectionPreviewDto'
+import type { M4bDto } from '../bindings/M4bDto'
 import type { BookOutputDto } from '../bindings/BookOutputDto'
 import type { CatalogVoiceDto } from '../bindings/CatalogVoiceDto'
 import type { DiagnosticsDto } from '../bindings/DiagnosticsDto'
@@ -117,6 +118,7 @@ export const ipc = {
     call<number>('retry_job', { jobId, sections }),
   regenerate: (jobId: string, sections: string[]) =>
     call<number>('regenerate', { jobId, sections }),
+  buildM4b: (bookId: string) => call<M4bDto>('build_m4b', { bookId }),
   bookOutput: (bookId: string) => call<BookOutputDto>('book_output', { bookId }),
   diagnostics: () => call<DiagnosticsDto>('diagnostics'),
   quitApp: () => call<void>('quit_app'),
