@@ -54,7 +54,7 @@ struct Cand {
     spine_start: bool,
 }
 
-fn is_heading(b: &Block) -> bool {
+pub(crate) fn is_heading(b: &Block) -> bool {
     if b.kind != BlockKind::Text || b.text_raw.is_empty() {
         return false;
     }

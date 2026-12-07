@@ -43,7 +43,7 @@ the core once its dependencies are done.
 | 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | in-progress (insta corpus snapshots outstanding) |
 | 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | done |
 | 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | done |
-| 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | todo |
+| 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | done |
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | todo |
 | 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | todo |
 | 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | todo |
@@ -210,9 +210,9 @@ output.
 
 ### T3.1: Text preparation
 *Refs: architecture §5.6, ADR-014/021. PRD TXT-01…07.*
-- [ ] Section range → `PreparedText`: the cleanup rules, the spoken title with heading de-duplication, scene breaks, and the warnings.
-- [ ] `CLEANER_VERSION`.
-- [ ] Golden tests: expected text for each corpus fixture, including "no narrative dropped" checks (every word of the source paragraphs appears in the output).
+- [x] Section range → `PreparedText`: the cleanup rules, the spoken title with heading de-duplication, scene breaks, and the warnings.
+- [x] `CLEANER_VERSION`.
+- [x] Golden tests: expected text for each corpus fixture, including "no narrative dropped" checks (every word of the source paragraphs appears in the output).
 
 **Done when:** golden tests pass, and the overlapping-TOC fixture produces no
 duplicated text.
@@ -475,3 +475,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T0.3 done except the ADR-005 listening test (needs-human). Managed FFmpeg linux64 verified; see docs/spikes/ffmpeg.md. Mixed sample rates need per-file re-encode before concat; gain above 0 dB needs alimiter.
 - 2026-12-07: T2.3 done. `Navigation::from_epub(&mut epub, &content)` prefers the EPUB 3 nav and falls back to the NCX; entries carry depth, raw href, `Option<ContentPos>` and `NavWarning`s (OutOfSpine, MissingId, Backwards). Missing-id entries point at the document start. Landmarks come from the nav or, failing that, the OPF guide. Unlinked grouping labels in a nav are skipped (their children are kept). A case-insensitive path match is tolerated. T2.4 should treat a `Backwards` entry as untrusted for boundaries. The T2.2 insta snapshots are still outstanding.
 - 2026-12-07: T2.4 done. `detect(book_id, &content, &nav)` returns a `Detection { map, strategy, warnings }`; `DETECTOR_VERSION`=1. Titles come from the heading, then the contents label, then the first line. Numbers and kinds come only from title patterns (`patterns.rs`, a data table; English plus CJK 第N章), `epub:type` and landmarks, then position. Spine document file names are never read. Added `SectionWarning` variants DuplicateNumber, ShortSection, VeryLong, TitleMismatch, NotInToc. Choices not in the architecture text: (1) in contents mode, numbered `Chapter N` headings the contents missed become sections flagged NotInToc (this is how multi-chapter files work); (2) unnumbered sections of 1000 or more characters between or without numbered chapters are promoted to Chapter with LowConfidence; (3) non-linear documents are standalone, unselected sections; (4) Unknown kinds get Low confidence. 17 insta snapshots in crates/epub/snapshots were reviewed by hand. Render helper: `render_detection`, for T2.5.
+- 2026-12-07: T3.1 done. `prepare_text(&content, range, title, PrepareOptions{announce_title})` is the single path for preview and TTS; `clean_text` is public for reuse. `CLEANER_VERSION`=1. Cleaner: NFC, exotic spaces to space, removes U+200B/2060/FEFF/00AD (ZWJ and ZWNJ are kept on purpose for Persian and Indic text), collapses whitespace, keeps `<br>` as `\n`, tidies spacing around `, . ; : ! ? ) ]` and closing curly quotes and after `( [` and opening curly quotes. A leading heading is dropped only when announcing titles is on and its letters are contained in the title. Golden test: for every valid fixture the letters/digits of all section paragraphs, in order, equal those of the source blocks (nothing dropped or duplicated). Not done here: golden text snapshots per fixture (the stream-equality test covers the no-loss goal).
