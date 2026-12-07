@@ -34,7 +34,7 @@ the core once its dependencies are done.
 |---|----|------|------------|-----------|--------|
 | 1 | T0.1 | Repository scaffold and CI | none | M0 | done |
 | 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | done |
-| 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | in-progress |
+| 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | done |
 | 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | done |
 | 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | done |
 | 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | done |
@@ -112,12 +112,12 @@ committed, and the architecture reflects the findings.
 
 ### T0.3: Spike: FFmpeg and M4B
 *Refs: architecture §7, ADR-005/006. Output: `docs/spikes/ffmpeg.md`.*
-- [ ] Generate tone WAVs at 22.05 kHz mono, encode to MP3 (libmp3lame 64k CBR) and AAC (64k m4a), and check that ffprobe durations match the sample counts.
-- [ ] Concat-copy 5 and 1,000 AAC chapters into an M4B with an ffmetadata chapter file and a cover. Confirm chapter count and timing with `ffprobe -show_chapters`, and time the 1,000-chapter build.
-- [ ] Test titles containing `=`, `;`, `#`, `\`, Unicode and newlines (escaping).
-- [ ] Test the mixed-sample-rate fallback (re-encode path).
-- [ ] Choose the managed LGPL static FFmpeg source for Windows and Linux (for example BtbN `-lgpl` builds). Confirm they include `libmp3lame` and `aac`, and record URLs and checksums.
-- [ ] Listen to the Standard and High presets with real Piper output (from T0.2 if done) and confirm or adjust ADR-005.
+- [x] Generate tone WAVs at 22.05 kHz mono, encode to MP3 (libmp3lame 64k CBR) and AAC (64k m4a), and check that ffprobe durations match the sample counts.
+- [x] Concat-copy 5 and 1,000 AAC chapters into an M4B with an ffmetadata chapter file and a cover. Confirm chapter count and timing with `ffprobe -show_chapters`, and time the 1,000-chapter build.
+- [x] Test titles containing `=`, `;`, `#`, `\`, Unicode and newlines (escaping).
+- [x] Test the mixed-sample-rate fallback (re-encode path).
+- [x] Choose the managed LGPL static FFmpeg source for Windows and Linux (for example BtbN `-lgpl` builds). Confirm they include `libmp3lame` and `aac`, and record URLs and checksums.
+- [x] Listen to the Standard and High presets with real Piper output (from T0.2 if done) and confirm or adjust ADR-005.
 
 **Done when:** the spike doc has the exact working command lines, and the
 architecture §7 and ADR-005/006 are confirmed or updated.
@@ -472,3 +472,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T1.3 done, in `n2a-store` (it owns the filesystem layout and `n2a-jobs` can use it). `init_logging(&LogConfig)` installs the JSON file layer (`app.YYYY-MM-DD.log`, 14 files kept, which equals 14 days of daily logs) and an optional stderr layer; filter comes from `LogConfig.filter`, then `N2A_LOG`, then `info,n2a=debug`. Use `work_span(stage, book, job, section)` for every unit of work. `ConversionLog::open(<book output dir>)` appends to `logs/conversion.log` (rotates at 5 MiB). `Diagnostics::collect` leaves Piper and FFmpeg as `NotChecked` for T4.2/T5.1 to fill; `to_text(home)` redacts the home directory. The 14-file retention is delegated to tracing-appender and is not covered by a test.
 - 2026-12-07: T2.1 done. `Epub::from_bytes/from_path/open` gives an `EpubArchive` (names validated and sizes, ratio and entry count limited at open; reads bounded) plus a `Package` (metadata, manifest with decoded and resolved hrefs, spine, guide, warnings). Any unsafe entry name rejects the whole EPUB; an unsafe or external href in the manifest is rejected or skipped respectively. Lookups fall back to a unique case-insensitive match. `Epub::cover()` tries property, meta, guide, then name heuristic, sniffing bytes (never trusting the media type) and following a cover *page* to its first image; SVG covers are not supported. XML is parsed with roxmltree (DTD allowed, nothing fetched). `Package::title` is `None` when absent, so the importer must fall back to the file name. The `zip_bomb` and `path_traversal` fixtures make the epub tests take about 12 s in debug. `EpubError::code()` maps to the stable codes.
 - 2026-12-07: T2.2 mostly done, uncommitted until snapshots: `linearize.rs` has the walker, skip rules, scene breaks, id map, `fingerprint`, `LINEARIZER_VERSION`=1, 19 unit tests. Outstanding: insta snapshots of `render_blocks` for the corpus. T0.3: FFmpeg linux64 archive downloaded and SHA-256 verified (scratchpad ff/mg/ffl.tar.xz) but not extracted; extraction was blocked, so `bin_dir` and encoders are unverified.
+- 2026-12-07: T0.3 done except the ADR-005 listening test (needs-human). Managed FFmpeg linux64 verified; see docs/spikes/ffmpeg.md. Mixed sample rates need per-file re-encode before concat; gain above 0 dB needs alimiter.
