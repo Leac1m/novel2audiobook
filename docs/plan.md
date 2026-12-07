@@ -34,8 +34,8 @@ the core once its dependencies are done.
 |---|----|------|------------|-----------|--------|
 | 1 | T0.1 | Repository scaffold and CI | none | M0 | done |
 | 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | done |
-| 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | todo |
-| 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | todo |
+| 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | in-progress |
+| 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | done |
 | 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | todo |
 | 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | todo |
 | 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | todo |
@@ -124,10 +124,10 @@ architecture §7 and ADR-005/006 are confirmed or updated.
 
 ### T0.4: Testkit
 *Refs: architecture §14, roadmap §5.1.*
-- [ ] `EpubBuilder` (EPUB2 and EPUB3) with metadata, cover, manifest, spine (including `linear="no"`), nav or NCX or none, arbitrary XHTML bodies, and deliberately broken variants (bad paths, missing nav targets, malformed XHTML, path traversal entry, zip bomb).
-- [ ] A `corpus()` function returning named fixtures for every roadmap §5.1 / M2 critical case: mismatched filenames vs numbering (for example files `ch001..ch341` holding Chapters 1 and 11–350), fragment TOC, multiple chapters per file, a chapter spanning files, missing TOC, front matter and bonus content, non-contiguous numbering, duplicate titles, non-chapter nav entries, CJK numbering, a very long chapter.
-- [ ] `fake-piper` binary (legacy flags) emitting a sine tone proportional to text length, with `[[FAIL]]`, `[[CRASH]]` and `[[SLOW]]` markers, as described in the architecture.
-- [ ] A helper that writes the corpus to `target/fixtures/*.epub` for manual inspection.
+- [x] `EpubBuilder` (EPUB2 and EPUB3) with metadata, cover, manifest, spine (including `linear="no"`), nav or NCX or none, arbitrary XHTML bodies, and deliberately broken variants (bad paths, missing nav targets, malformed XHTML, path traversal entry, zip bomb).
+- [x] A `corpus()` function returning named fixtures for every roadmap §5.1 / M2 critical case: mismatched filenames vs numbering (for example files `ch001..ch341` holding Chapters 1 and 11–350), fragment TOC, multiple chapters per file, a chapter spanning files, missing TOC, front matter and bonus content, non-contiguous numbering, duplicate titles, non-chapter nav entries, CJK numbering, a very long chapter.
+- [x] `fake-piper` binary (legacy flags) emitting a sine tone proportional to text length, with `[[FAIL]]`, `[[CRASH]]` and `[[SLOW]]` markers, as described in the architecture.
+- [x] A helper that writes the corpus to `target/fixtures/*.epub` for manual inspection.
 
 **Done when:** every corpus EPUB opens in a standard reader or passes
 `epubcheck` where available (deliberately broken ones excepted), and
@@ -466,3 +466,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: Planning finished. Stack and managed Piper source confirmed by the user (ADR-001, ADR-002). Start with T0.1.
 - 2026-12-07: T0.1 done. `pnpm dev` runs `tauri dev` (root script); `pnpm web` runs Vite alone. TypeScript is pinned to ~6 because typescript-eslint does not support TS 7. shadcn is initialised (`components.json`, `button` added; tokens live in `src/styles/tokens.css`, a stub until U1). The app icon is a placeholder. First cold `cargo check` takes ~7 min (Tauri deps). `pnpm bindings` is a placeholder until ts-rs DTOs exist (A1). CI workflow untested until pushed.
 - 2026-12-07: T0.2 done (`docs/spikes/piper.md`). Only Linux x86_64 was executed; Windows and aarch64 binaries are checksummed but untested (R4). One argument vector works for both Piper dialects. Network to GitHub/PyPI is slow here, so `n2a-fetch` needs resume/stall handling. RTF is about 0.04 for a low voice.
+- 2026-12-07: T0.4 done. `n2a-testkit` has 23 corpus fixtures (17 valid, 6 broken; `corpus()`), `cargo run -p n2a-testkit --bin write-corpus` writes them to `target/fixtures/`. `epubcheck` is not installed here, so validity was checked by an independent zip and XML parse instead. `fake_piper_path()` finds the binary next to the test exe. The zip crate is v9: `ZipFile::name()` and `file_names()` return `Result`, so the importer must handle names it rejects (path traversal) as errors. The `zip_bomb` fixture declares 256 MiB. The testkit crate opts out of the unwrap/expect lints.
