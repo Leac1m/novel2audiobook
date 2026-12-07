@@ -5,6 +5,8 @@ import { PageHeader } from '../../layout/PageHeader'
 import { ipc } from '../../lib/ipc'
 import { cn } from '../../lib/utils'
 import { useQuery } from '@tanstack/react-query'
+import { useOutputRoot, useSetBookOutputRoot } from '../../lib/queries'
+import { OutputFolder } from '../settings/OutputFolder'
 
 export const BOOK_TABS = ['overview', 'chapters', 'preview', 'voice', 'output'] as const
 
@@ -62,5 +64,24 @@ export function BookPage() {
 }
 
 export function TabPlaceholder({ name }: { name: string }) {
+  const { id = '' } = useParams()
+  const { data } = useQuery({ queryKey: ['book', id], queryFn: () => ipc.getBook(id) })
+  const root = useOutputRoot()
+  const setRoot = useSetBookOutputRoot()
+  if (name === 'output' && data) {
+    return (
+      <div className="max-w-xl space-y-3 p-6">
+        <h2 className="text-xl font-semibold">Audiobook folder</h2>
+        <p className="text-muted-foreground">
+          Where this book’s audio is saved. By default it uses the folder from Settings.
+        </p>
+        <OutputFolder
+          value={data.output_root}
+          fallback={root.data ?? 'The default folder (not chosen yet)'}
+          onChange={(p) => setRoot.mutateAsync({ id, path: p })}
+        />
+      </div>
+    )
+  }
   return <p className="p-6 text-muted-foreground">The {name} tab is coming in a later task.</p>
 }

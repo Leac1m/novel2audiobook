@@ -1,5 +1,9 @@
 import { PageHeader } from '../../layout/PageHeader'
+import { useQuery } from '@tanstack/react-query'
+import { ipc } from '../../lib/ipc'
+import { useOutputRoot, useSetOutputRoot } from '../../lib/queries'
 import { useTheme, type ThemeChoice } from '../../lib/theme'
+import { OutputFolder } from './OutputFolder'
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Match system' },
@@ -10,6 +14,9 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 /** Skeleton: appearance now; output folder and data locations arrive with U2 and the settings task. */
 export function SettingsPage() {
   const { choice, setChoice } = useTheme()
+  const root = useOutputRoot()
+  const setRoot = useSetOutputRoot()
+  const dataDir = useQuery({ queryKey: ['data-dir'], queryFn: ipc.dataDir })
   return (
     <>
       <PageHeader title="Settings" />
@@ -41,17 +48,25 @@ export function SettingsPage() {
           <h2 id="output" className="mb-2 text-xl font-semibold">
             Audiobook folder
           </h2>
-          <p className="text-muted-foreground">
-            Where finished audiobooks are saved. You will be able to choose it here soon.
+          <p className="mb-3 text-muted-foreground">
+            Where finished audiobooks are saved. A book can use its own folder instead.
           </p>
+          <OutputFolder
+            value={root.data ?? null}
+            fallback="Not chosen yet. You will be asked before the first conversion."
+            onChange={(p) => setRoot.mutateAsync(p)}
+          />
         </section>
         <section aria-labelledby="data">
           <h2 id="data" className="mb-2 text-xl font-semibold">
             Data
           </h2>
-          <p className="text-muted-foreground">
+          <p className="mb-3 text-muted-foreground">
             Your library, voices and logs are stored in the app’s data folder.
           </p>
+          <span className="block truncate rounded-control bg-muted px-3 py-2 font-mono text-xs">
+            {dataDir.data ?? '…'}
+          </span>
         </section>
       </div>
     </>

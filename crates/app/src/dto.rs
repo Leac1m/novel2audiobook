@@ -103,6 +103,8 @@ pub struct BookDto {
     pub source_filename: String,
     /// Absolute path of the stored cover image, if the book has one.
     pub cover_path: Option<String>,
+    /// A folder chosen for this book only; `None` means the default folder is used.
+    pub output_root: Option<String>,
     pub imported_at: f64,
 }
 
@@ -116,6 +118,10 @@ impl BookDto {
             epub_version: b.epub_version.clone(),
             source_filename: b.source_filename.clone(),
             cover_path,
+            output_root: b
+                .output_root
+                .as_ref()
+                .map(|p| p.to_string_lossy().into_owned()),
             imported_at: b.imported_at as f64,
         }
     }

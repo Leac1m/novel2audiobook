@@ -48,7 +48,7 @@ the core once its dependencies are done.
 | 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | done |
 | 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | done |
 | 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | done |
-| 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | todo |
+| 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | done |
 | 18 | U3 | Chapter review table, editing and selection | U2 | M2 | todo |
 | 19 | U4 | Text preview and boundary editor | U3, T3.1 | M3 | todo |
 | 20 | T4.1 | TTS trait and Piper adapter | T0.2, T0.4, T1.1 | M4 | todo |
@@ -260,11 +260,11 @@ results, and the bindings check passes.
 
 ### U2: Library
 *PRD LIB-01…07, OUT-06/10. Design: §5.1.*
-- [ ] Import through the file dialog, plus drag-and-drop.
-- [ ] Duplicate prompt (open existing or import a copy).
-- [ ] Book cards with cover, title and author.
-- [ ] Remove, with an option to delete outputs (confirmed).
-- [ ] Output root chooser (global default and per-book override), remembered.
+- [x] Import through the file dialog, plus drag-and-drop.
+- [x] Duplicate prompt (open existing or import a copy).
+- [x] Book cards with cover, title and author.
+- [x] Remove, with an option to delete outputs (confirmed).
+- [x] Output root chooser (global default and per-book override), remembered.
 
 **Done when:** you can import, restart, see the book with its cover, and remove it.
 
@@ -480,3 +480,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T2.6 done. `n2a-app::library::Library` (import_epub, open_book, edit(Edit::*), redetect, find_book, open_default) persists after every edit and rewrites project.json. Import is idempotent by SHA-256 and rolls the book back if any step fails. `open_book` re-resolves boundaries by start fingerprint when the stored linearizer version differs (`reresolve`, nearest match, unresolved ones kept in place with an UnresolvedBoundary warning; falls back to redetect with a note if the result is invalid). Each `edit` re-parses the stored EPUB; A1 should cache `BookContent` per open book. CLI: `n2a import|books|show|select|rename|redetect`. A1 can build on this with the DTO layer and ts-rs bindings.
 - 2026-12-07: A1 done for library/chapters/text. `n2a-app`: `dto.rs` (ts-rs DTOs, `AppErrorDto` plus `From<LibraryError>`), `events.rs` (`EventSink`, Null/Stdout/Recording sinks, `AppEvent::channel`), `service.rs` (`AppService`, used by src-tauri; the CLI still calls `Library` directly). Commands registered: list_books, get_book, import_epub, remove_book, get_chapter_map, edit_chapter_map, apply_selection, redetect_chapters, preview_section. Other areas (TTS, jobs, output, settings) are not wired yet; add commands as each task lands, and use `AppErrorDto::not_implemented` for stubs. Bindings: `pnpm bindings` regenerates (`.cargo/config.toml` sets TS_RS_EXPORT_DIR); `pnpm bindings:check` is part of `pnpm check`. `SectionKind` has a DTO mirror because core stays free of ts-rs. Frontend: `src/lib/ipc.ts` (typed wrapper, `IpcError`, `onBackendEvent`), `src/lib/queries.ts`. Tauri async commands block a runtime worker (sync crates); acceptable for now. `pnpm dev` was not run (no display on this machine); `cargo check -p n2a-desktop` passes.
 - 2026-12-07: U1 done. Tokens in `src/styles/tokens.css` (design.md §4.1; three values adjusted for AA and documented, verified by `contrast.test.ts`), fonts via @fontsource-variable (Inter, Literata, JetBrains Mono). Shell: `layout/AppShell` (collapsible sidebar, Ctrl+1/2/3, MiniPlayer, ErrorBoundary), `react-router` HashRouter with routes /library /queue /settings /book/:id/{overview,chapters,preview,voice,output}; shared `StatusBadge`, `EditedMarker`, `CoverImage`, `MiniPlayer` (+`lib/audio-store`), `ErrorDisplay` (message plus Details and Copy), toasts via sonner (mounted, not yet used). `ConversionDock` and `SetupProgressCard` are empty placeholders. Settings has theme choice only. Screenshots (browser, web mode, light and dark): docs/screenshots/u1-shell-*.jpg. Not verified: inside the real Tauri window (`pnpm dev` needs a display). shadcn components beyond Button are not added yet; add them as screens need them. The vite dev server on port 1420 may still be running; stop it by PID.
+- 2026-12-07: U2 done (code and tests; not exercised in a real Tauri window). Import via the file dialog and drag-and-drop (`useImport`, Tauri webview drop events), duplicate prompt (Open existing / Import as copy via `allow_duplicate`), removal with confirmation, default output folder in Settings and a per-book folder on the book's Output tab (`output_root` is now in `BookDto`). Deviation: the delete-outputs checkbox is not offered yet because no output files exist before T5; the dialog says saved audio is kept. Add the option when outputs are written (T5.5/U7). The library status line is a static 'Not started' until jobs exist. Cover images use `convertFileSrc`, so tauri.conf.json's asset-protocol scope must include the data dir `projects/` (check when first running the real app).

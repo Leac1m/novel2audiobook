@@ -18,6 +18,10 @@ pub struct AppService {
 
 type Res<T> = Result<T, AppErrorDto>;
 
+fn store_err(e: n2a_store::StoreError) -> AppErrorDto {
+    AppErrorDto::from(crate::library::LibraryError::from(e))
+}
+
 fn pos(p: &PosDto) -> ContentPos {
     ContentPos::new(p.spine_index, p.block_index)
 }
@@ -39,6 +43,10 @@ impl AppService {
 
     pub fn library(&self) -> &Library {
         &self.library
+    }
+
+    fn store(&self) -> &Store {
+        self.library.store()
     }
 
     fn book_dto(&self, b: &n2a_store::Book) -> BookDto {
@@ -72,8 +80,15 @@ impl AppService {
         Ok(self.book_dto(&b))
     }
 
-    pub fn import_epub(&self, path: &std::path::Path) -> Res<ImportResultDto> {
-        let out = self.library.import_epub(path).map_err(AppErrorDto::from)?;
+    pub fn import_epub(
+        &self,
+        path: &std::path::Path,
+        allow_duplicate: bool,
+    ) -> Res<ImportResultDto> {
+        let out = self
+            .library
+            .import_epub_with(path, allow_duplicate)
+            .map_err(AppErrorDto::from)?;
         if !out.already_present {
             self.sink.emit(AppEvent::LibraryChanged);
         }
@@ -81,6 +96,44 @@ impl AppService {
             book: self.book_dto(&out.book),
             already_present: out.already_present,
         })
+    }
+
+    /// The folder audiobooks are saved under by default, if the user has chosen one.
+    pub fn output_root(&self) -> Res<Option<String>> {
+        let v: Option<String> = self
+            .store()
+            .get_setting(n2a_store::setting_keys::OUTPUT_ROOT)
+            .map_err(store_err)?;
+        Ok(v)
+    }
+
+    pub fn set_output_root(&self, path: Option<&str>) -> Res<()> {
+        match path {
+            Some(p) => self
+                .store()
+                .set_setting(n2a_store::setting_keys::OUTPUT_ROOT, &p.to_string())
+                .map_err(store_err)?,
+            None => {
+                self.store()
+                    .delete_setting(n2a_store::setting_keys::OUTPUT_ROOT)
+                    .map_err(store_err)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A per-book folder that overrides the default (`None` goes back to the default).
+    pub fn set_book_output_root(&self, id: &str, path: Option<&str>) -> Res<BookDto> {
+        let id = parse_book(id)?;
+        self.store()
+            .set_book_output_root(id, path.map(std::path::Path::new))
+            .map_err(store_err)?;
+        self.sink.emit(AppEvent::LibraryChanged);
+        self.get_book(&id.to_string())
+    }
+
+    pub fn data_dir(&self) -> String {
+        self.store().dirs().data().to_string_lossy().into_owned()
     }
 
     pub fn remove_book(&self, id: &str) -> Res<()> {
@@ -242,7 +295,7 @@ mod tests {
         let (t, s, sink) = svc();
         assert!(s.list_books().expect("list").is_empty());
         let r = s
-            .import_epub(&file(t.path(), "front_back_matter"))
+            .import_epub(&file(t.path(), "front_back_matter"), false)
             .expect("import");
         assert!(!r.already_present);
         assert_eq!(s.list_books().expect("list").len(), 1);
@@ -286,13 +339,13 @@ mod tests {
     fn errors_carry_stable_codes_and_friendly_messages() {
         let (t, s, _) = svc();
         let e = s
-            .import_epub(&file(t.path(), "not_a_zip"))
+            .import_epub(&file(t.path(), "not_a_zip"), false)
             .expect_err("must fail");
         assert_eq!(e.code, "EPUB_INVALID_ARCHIVE");
         assert!(e.message.contains("not a valid EPUB"));
         assert!(e.detail.is_some());
         let e = s
-            .import_epub(&file(t.path(), "path_traversal"))
+            .import_epub(&file(t.path(), "path_traversal"), false)
             .expect_err("must fail");
         assert_eq!(e.code, "EPUB_UNSAFE_PATH");
         assert_eq!(
@@ -315,7 +368,7 @@ mod tests {
     fn bad_edits_report_codes_and_leave_the_map_alone() {
         let (t, s, _) = svc();
         let r = s
-            .import_epub(&file(t.path(), "epub3_basic"))
+            .import_epub(&file(t.path(), "epub3_basic"), false)
             .expect("import");
         let map = s.get_chapter_map(&r.book.id).expect("map");
         let id = map.sections[0].id.clone();
@@ -335,5 +388,54 @@ mod tests {
             .preview_section(&r.book.id, &n2a_core::SectionId::new().to_string(), true)
             .expect_err("missing section");
         assert_eq!(e.code, "SECTION_NOT_FOUND");
+    }
+}
+
+#[cfg(test)]
+mod library_tests {
+    use super::*;
+    use crate::events::NullSink;
+    use n2a_store::AppDirs;
+    use n2a_testkit::corpus;
+
+    #[test]
+    fn duplicate_import_can_be_a_copy_and_output_roots_persist() {
+        let t = tempfile::tempdir().expect("dir");
+        let s = AppService::new(
+            Store::open(AppDirs::at(t.path().join("data"))).expect("store"),
+            Arc::new(NullSink),
+        );
+        let p = t.path().join("a.epub");
+        std::fs::write(
+            &p,
+            corpus()
+                .into_iter()
+                .find(|f| f.name == "epub3_basic")
+                .expect("fixture")
+                .bytes(),
+        )
+        .expect("write");
+        let first = s.import_epub(&p, false).expect("import");
+        let again = s.import_epub(&p, false).expect("again");
+        assert!(again.already_present && again.book.id == first.book.id);
+        let copy = s.import_epub(&p, true).expect("copy");
+        assert!(!copy.already_present && copy.book.id != first.book.id);
+        assert_eq!(s.list_books().expect("list").len(), 2);
+
+        assert_eq!(s.output_root().expect("get"), None);
+        s.set_output_root(Some("/books/out")).expect("set");
+        assert_eq!(s.output_root().expect("get").as_deref(), Some("/books/out"));
+        let b = s
+            .set_book_output_root(&first.book.id, Some("/elsewhere"))
+            .expect("book root");
+        assert_eq!(b.output_root.as_deref(), Some("/elsewhere"));
+        assert_eq!(
+            s.set_book_output_root(&first.book.id, None)
+                .expect("clear")
+                .output_root,
+            None
+        );
+        s.set_output_root(None).expect("clear");
+        assert_eq!(s.output_root().expect("get"), None);
     }
 }

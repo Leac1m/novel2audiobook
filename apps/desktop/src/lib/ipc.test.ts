@@ -24,7 +24,7 @@ describe('ipc', () => {
     await expect(ipc.listBooks()).resolves.toEqual([])
     expect(calls.at(-1)).toEqual(['list_books', undefined])
     await ipc.importEpub('/tmp/a.epub')
-    expect(calls.at(-1)).toEqual(['import_epub', { path: '/tmp/a.epub' }])
+    expect(calls.at(-1)).toEqual(['import_epub', { path: '/tmp/a.epub', allowDuplicate: false }])
   })
 
   it('turns a backend error into an IpcError with its code and message', async () => {

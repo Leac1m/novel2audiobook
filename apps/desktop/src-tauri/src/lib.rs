@@ -42,8 +42,36 @@ async fn get_book(state: State<'_, AppState>, id: String) -> Res<BookDto> {
 }
 
 #[tauri::command]
-async fn import_epub(state: State<'_, AppState>, path: String) -> Res<ImportResultDto> {
-    state.0.import_epub(&PathBuf::from(path))
+async fn import_epub(
+    state: State<'_, AppState>,
+    path: String,
+    allow_duplicate: bool,
+) -> Res<ImportResultDto> {
+    state.0.import_epub(&PathBuf::from(path), allow_duplicate)
+}
+
+#[tauri::command]
+async fn output_root(state: State<'_, AppState>) -> Res<Option<String>> {
+    state.0.output_root()
+}
+
+#[tauri::command]
+async fn set_output_root(state: State<'_, AppState>, path: Option<String>) -> Res<()> {
+    state.0.set_output_root(path.as_deref())
+}
+
+#[tauri::command]
+async fn set_book_output_root(
+    state: State<'_, AppState>,
+    id: String,
+    path: Option<String>,
+) -> Res<BookDto> {
+    state.0.set_book_output_root(&id, path.as_deref())
+}
+
+#[tauri::command]
+async fn data_dir(state: State<'_, AppState>) -> Res<String> {
+    Ok(state.0.data_dir())
 }
 
 #[tauri::command]
@@ -111,6 +139,10 @@ pub fn run() {
             get_book,
             import_epub,
             remove_book,
+            output_root,
+            set_output_root,
+            set_book_output_root,
+            data_dir,
             get_chapter_map,
             edit_chapter_map,
             apply_selection,

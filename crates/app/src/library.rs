@@ -104,8 +104,16 @@ impl Library {
     /// Import an EPUB: validate and parse it, copy it into the library, detect chapters and
     /// save everything. Importing the same file twice returns the existing book.
     pub fn import_epub(&self, path: &Path) -> Result<ImportOutcome> {
+        self.import_epub_with(path, false)
+    }
+
+    /// Like `import_epub`; with `allow_duplicate` a book with identical content is imported
+    /// again as a separate copy (the user chose "Import as copy").
+    pub fn import_epub_with(&self, path: &Path, allow_duplicate: bool) -> Result<ImportOutcome> {
         let (sha, _) = n2a_store::hash_file(path)?;
-        if let Some(existing) = self.store.find_books_by_sha256(&sha)?.into_iter().next() {
+        if !allow_duplicate
+            && let Some(existing) = self.store.find_books_by_sha256(&sha)?.into_iter().next()
+        {
             return Ok(ImportOutcome {
                 book: existing,
                 already_present: true,

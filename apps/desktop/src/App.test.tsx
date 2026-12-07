@@ -11,6 +11,8 @@ vi.mock('./lib/ipc', async (orig) => {
     ipc: {
       ...real.ipc,
       listBooks: () => Promise.resolve([]),
+      outputRoot: () => Promise.resolve(null),
+      dataDir: () => Promise.resolve('/data'),
       getBook: (id: string) =>
         Promise.resolve({
           id,
@@ -20,6 +22,7 @@ vi.mock('./lib/ipc', async (orig) => {
           epub_version: '3.0',
           source_filename: 'a.epub',
           cover_path: null,
+          output_root: null,
           imported_at: 0,
         }),
     },

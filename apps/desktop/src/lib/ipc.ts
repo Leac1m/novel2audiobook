@@ -49,7 +49,13 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 export const ipc = {
   listBooks: () => call<BookDto[]>('list_books'),
   getBook: (id: string) => call<BookDto>('get_book', { id }),
-  importEpub: (path: string) => call<ImportResultDto>('import_epub', { path }),
+  importEpub: (path: string, allowDuplicate = false) =>
+    call<ImportResultDto>('import_epub', { path, allowDuplicate }),
+  outputRoot: () => call<string | null>('output_root'),
+  setOutputRoot: (path: string | null) => call<void>('set_output_root', { path }),
+  setBookOutputRoot: (id: string, path: string | null) =>
+    call<BookDto>('set_book_output_root', { id, path }),
+  dataDir: () => call<string>('data_dir'),
   removeBook: (id: string) => call<void>('remove_book', { id }),
   getChapterMap: (bookId: string) => call<ChapterMapDto>('get_chapter_map', { bookId }),
   editChapterMap: (bookId: string, edit: ChapterEditDto) =>

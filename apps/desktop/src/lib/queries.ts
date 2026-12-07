@@ -14,7 +14,8 @@ export function useBooks() {
 export function useImportEpub() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (path: string) => ipc.importEpub(path),
+    mutationFn: ({ path, allowDuplicate = false }: { path: string; allowDuplicate?: boolean }) =>
+      ipc.importEpub(path, allowDuplicate),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.books }),
   })
 }
@@ -24,5 +25,37 @@ export function useChapterMap(bookId: string | undefined) {
     queryKey: queryKeys.chapterMap(bookId ?? ''),
     queryFn: () => ipc.getChapterMap(bookId as string),
     enabled: bookId !== undefined,
+  })
+}
+
+export function useRemoveBook() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => ipc.removeBook(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.books }),
+  })
+}
+
+export function useOutputRoot() {
+  return useQuery({ queryKey: ['output-root'], queryFn: ipc.outputRoot })
+}
+
+export function useSetOutputRoot() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (path: string | null) => ipc.setOutputRoot(path),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['output-root'] }),
+  })
+}
+
+export function useSetBookOutputRoot() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, path }: { id: string; path: string | null }) =>
+      ipc.setBookOutputRoot(id, path),
+    onSuccess: (_b, { id }) => {
+      void qc.invalidateQueries({ queryKey: ['book', id] })
+      void qc.invalidateQueries({ queryKey: queryKeys.books })
+    },
   })
 }

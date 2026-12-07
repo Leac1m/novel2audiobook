@@ -4,4 +4,8 @@ export type BookDto = { id: string, title: string, authors: Array<string>, langu
 /**
  * Absolute path of the stored cover image, if the book has one.
  */
-cover_path: string | null, imported_at: number, };
+cover_path: string | null, 
+/**
+ * A folder chosen for this book only; `None` means the default folder is used.
+ */
+output_root: string | null, imported_at: number, };
