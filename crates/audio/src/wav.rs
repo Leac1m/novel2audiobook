@@ -121,3 +121,22 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod disk_full_tests {
+    use super::*;
+    use n2a_core::ErrorCode;
+
+    /// `/dev/full` fails every write with ENOSPC, which is what a full disk does.
+    #[test]
+    fn a_full_disk_is_reported_as_disk_full() {
+        let d = tempfile::tempdir().expect("dir");
+        let link = d.path().join("chapter.wav");
+        std::os::unix::fs::symlink("/dev/full", &link).expect("link");
+        // The header write already fails.
+        let e = WavWriter::create(&link, 22_050, 1)
+            .err()
+            .expect("must fail");
+        assert_eq!(e.code(), ErrorCode::DiskFull, "{e}");
+    }
+}

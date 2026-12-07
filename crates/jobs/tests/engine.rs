@@ -457,3 +457,34 @@ fn reordering_changes_which_queued_book_runs_first() {
     let pos = |t: &str| order.iter().position(|x| x.contains(t)).expect("rendered");
     assert!(pos("third") < pos("second"), "{order:?}");
 }
+
+#[test]
+fn a_three_thousand_section_book_converts_in_order_with_bounded_events() {
+    let r = rig();
+    let texts: Vec<String> = (0..3000).map(|i| format!("text {i}")).collect();
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let sel = vec![true; 3000];
+    let (m, _, _) = map(&r.world, &refs, &sel);
+    let t = Instant::now();
+    let j = enqueue(&r, &m);
+    wait("3000 chapters", || status(&r, &j) == JobStatus::Completed);
+    let items = r.engine.items(j.id).expect("items");
+    assert_eq!(items.len(), 3000);
+    assert!(items.iter().all(|i| i.status == ItemStatus::Completed));
+    let names: Vec<_> = items.iter().filter_map(|i| i.file_name.clone()).collect();
+    let mut unique = names.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 3000, "file names are unique");
+    assert!(
+        names[0].starts_with("0001 - ") && names[2999].starts_with("3000 - "),
+        "padded to 4 digits"
+    );
+    let renders = r.world.renders.lock().expect("lock");
+    assert_eq!(renders.len(), 3000);
+    assert!(
+        t.elapsed() < Duration::from_secs(60),
+        "took {:?}",
+        t.elapsed()
+    );
+}

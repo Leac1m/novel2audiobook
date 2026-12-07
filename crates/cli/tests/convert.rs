@@ -16,23 +16,17 @@ struct Env {
 
 impl Env {
     fn new() -> Env {
+        Env::with_runtime(&fake_piper_path().expect("fake-piper"))
+    }
+
+    fn with_runtime(piper: &Path) -> Env {
         let dir = tempfile::tempdir().expect("dir");
         write_fake_voice(&dir.path().join("voices"), "xx-test-low", 22_050).expect("voice");
         let e = Env { dir };
         assert!(
-            e.run(
-                &[
-                    "runtime",
-                    "use",
-                    fake_piper_path()
-                        .expect("fake-piper")
-                        .to_str()
-                        .expect("utf8")
-                ],
-                &[]
-            )
-            .status
-            .success()
+            e.run(&["runtime", "use", piper.to_str().expect("utf8")], &[])
+                .status
+                .success()
         );
         assert!(
             e.run(
@@ -403,4 +397,137 @@ fn a_renamed_chapter_is_flagged_stale_and_only_remade_on_command() {
     assert_eq!(after[2], before[2]);
     let listed = text(&e.run(&["output", "Test Book"], &[]));
     assert!(!listed.contains("STALE"), "{listed}");
+}
+
+// ---- Fault injection (R1) ----
+
+#[cfg(unix)]
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_missing_speech_engine_mid_queue_pauses_without_losing_work() {
+    use std::os::unix::fs::PermissionsExt;
+    let tools = tempfile::tempdir().expect("tools");
+    let piper = tools.path().join("fake-piper");
+    std::fs::copy(fake_piper_path().expect("fake-piper"), &piper).expect("copy");
+    std::fs::set_permissions(&piper, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let e = Env::with_runtime(&piper);
+    let epub = book(e.dir.path(), &["", "[[SLOW]]", ""]);
+    let mut child = e.spawn(
+        &[
+            "convert",
+            epub.to_str().expect("utf8"),
+            "--voice",
+            "xx-test-low",
+            "--out",
+            e.out().to_str().expect("utf8"),
+        ],
+        &[("FAKE_PIPER_SLOW_MS", "1500")],
+    );
+    let dir = e.book_dir();
+    wait_for("chapter 2 started", || {
+        mp3s(&dir).len() == 1
+            && std::fs::read_dir(dir.join(".n2a/tmp"))
+                .map(|d| d.count() > 0)
+                .unwrap_or(false)
+    });
+    std::fs::remove_file(&piper).expect("remove the engine");
+    let status = child.wait().expect("wait");
+    assert_eq!(status.code(), Some(2), "paused, not crashed");
+    assert!(mp3s(&dir).len() <= 2, "chapter 3 was not made");
+    assert!(!mp3s(&dir).is_empty(), "finished work is kept");
+    assert_eq!(
+        std::fs::read_dir(dir.join(".n2a/tmp"))
+            .map(|d| d.count())
+            .unwrap_or(0),
+        0
+    );
+
+    std::fs::copy(fake_piper_path().expect("fake-piper"), &piper).expect("restore");
+    std::fs::set_permissions(&piper, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let o = e.convert(&epub, &[], &[("FAKE_PIPER_SLOW_MS", "50")]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    assert_eq!(mp3s(&dir).len(), 3);
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_read_only_output_folder_is_reported_not_crashed() {
+    use std::os::unix::fs::PermissionsExt;
+    let e = Env::new();
+    let epub = book(e.dir.path(), &["", ""]);
+    std::fs::create_dir_all(e.out()).expect("out");
+    std::fs::set_permissions(e.out(), std::fs::Permissions::from_mode(0o555)).expect("chmod");
+    let writable = std::fs::File::create(e.out().join("probe")).is_ok();
+    if writable {
+        // Running as root: permissions do not apply, so there is nothing to test.
+        std::fs::set_permissions(e.out(), std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        return;
+    }
+    let o = e.convert(&epub, &[], &[]);
+    std::fs::set_permissions(e.out(), std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    assert_ne!(o.status.code(), Some(0), "{}", text(&o));
+    assert!(!text(&o).contains("panicked"), "{}", text(&o));
+    assert!(mp3s(&e.book_dir()).is_empty(), "no partial audio");
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "needs FFmpeg"]
+fn ffmpeg_killed_during_the_m4b_build_leaves_chapters_and_no_partial_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let e = Env::new();
+    let epub = book(e.dir.path(), &["", ""]);
+    assert_eq!(e.convert(&epub, &[], &[]).status.code(), Some(0));
+    let dir = e.book_dir();
+    let before: Vec<_> = mp3s(&dir)
+        .iter()
+        .map(|p| {
+            std::fs::metadata(p)
+                .expect("meta")
+                .modified()
+                .expect("mtime")
+        })
+        .collect();
+
+    // An ffmpeg that dies the moment it is asked to join chapters.
+    let bin = tempfile::tempdir().expect("bin");
+    let wrapper = bin.path().join("ffmpeg");
+    std::fs::write(
+        &wrapper,
+        "#!/bin/sh\ncase \"$*\" in *concat*) kill -9 $$ ;; esac\nexec /usr/bin/ffmpeg \"$@\"\n",
+    )
+    .expect("script");
+    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    std::os::unix::fs::symlink("/usr/bin/ffprobe", bin.path().join("ffprobe")).expect("link");
+    assert!(
+        e.run(&["ffmpeg", "use", wrapper.to_str().expect("utf8")], &[])
+            .status
+            .success()
+    );
+
+    let o = e.run(&["m4b", "Test Book"], &[]);
+    assert_eq!(o.status.code(), Some(1), "{}", text(&o));
+    assert!(
+        text(&o).contains("MP3 chapter files are untouched"),
+        "{}",
+        text(&o)
+    );
+    assert!(!dir.join("Test Book.m4b").exists());
+    assert!(!dir.join(".n2a/tmp/m4b/book.m4b.part").exists());
+    let after: Vec<_> = mp3s(&dir)
+        .iter()
+        .map(|p| {
+            std::fs::metadata(p)
+                .expect("meta")
+                .modified()
+                .expect("mtime")
+        })
+        .collect();
+    assert_eq!(before, after);
+
+    // Back to the real ffmpeg: the retry works.
+    assert!(e.run(&["ffmpeg", "use-default"], &[]).status.success());
+    assert_eq!(e.run(&["m4b", "Test Book"], &[]).status.code(), Some(0));
+    assert!(dir.join("Test Book.m4b").is_file());
 }
