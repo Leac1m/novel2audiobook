@@ -1,6 +1,12 @@
 //! Use-case facade, DTOs and the event sink trait shared by the CLI and the desktop app. Rule: may depend on every other n2a crate.
 
+// `AppErrorDto` carries user text and diagnostics; errors are rare, so its size is irrelevant.
+#![allow(clippy::result_large_err)]
+
 pub use n2a_core as core;
 
 pub mod analyze;
+pub mod dto;
+pub mod events;
 pub mod library;
+pub mod service;

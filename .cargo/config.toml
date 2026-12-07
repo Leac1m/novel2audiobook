@@ -1,0 +1,3 @@
+[env]
+# ts-rs writes generated TypeScript here (see `pnpm bindings`).
+TS_RS_EXPORT_DIR = { value = "apps/desktop/src/bindings", relative = true, force = true }

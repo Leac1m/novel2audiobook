@@ -46,7 +46,7 @@ the core once its dependencies are done.
 | 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | done |
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | done |
 | 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | done |
-| 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | todo |
+| 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | done |
 | 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | todo |
 | 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | todo |
 | 18 | U3 | Chapter review table, editing and selection | U2 | M2 | todo |
@@ -240,11 +240,11 @@ order, boundaries and selection (an integration test on a temp data dir).
 
 ### A1: App facade, Tauri commands, bindings, events
 *Refs: architecture §10, ADR-017.*
-- [ ] `n2a-app` use cases for library, chapters and text. Other areas are stubbed with `todo!()`-free placeholders that return `NOT_IMPLEMENTED`.
-- [ ] `AppErrorDto` and the mapping from every crate error.
-- [ ] An `EventSink` trait with a Tauri implementation and a CLI (stdout) implementation.
-- [ ] Tauri commands for the implemented use cases; ts-rs export into `apps/desktop/src/bindings/`; a CI check that the bindings are current.
-- [ ] `src/lib/ipc.ts` with typed wrappers, plus TanStack Query setup.
+- [x] `n2a-app` use cases for library, chapters and text. Other areas are stubbed with `todo!()`-free placeholders that return `NOT_IMPLEMENTED`.
+- [x] `AppErrorDto` and the mapping from every crate error.
+- [x] An `EventSink` trait with a Tauri implementation and a CLI (stdout) implementation.
+- [x] Tauri commands for the implemented use cases; ts-rs export into `apps/desktop/src/bindings/`; a CI check that the bindings are current.
+- [x] `src/lib/ipc.ts` with typed wrappers, plus TanStack Query setup.
 
 **Done when:** the frontend can call `list_books` and `import_epub` with typed
 results, and the bindings check passes.
@@ -478,3 +478,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T3.1 done. `prepare_text(&content, range, title, PrepareOptions{announce_title})` is the single path for preview and TTS; `clean_text` is public for reuse. `CLEANER_VERSION`=1. Cleaner: NFC, exotic spaces to space, removes U+200B/2060/FEFF/00AD (ZWJ and ZWNJ are kept on purpose for Persian and Indic text), collapses whitespace, keeps `<br>` as `\n`, tidies spacing around `, . ; : ! ? ) ]` and closing curly quotes and after `( [` and opening curly quotes. A leading heading is dropped only when announcing titles is on and its letters are contained in the title. Golden test: for every valid fixture the letters/digits of all section paragraphs, in order, equal those of the source blocks (nothing dropped or duplicated). Not done here: golden text snapshots per fixture (the stream-equality test covers the no-loss goal).
 - 2026-12-07: T2.5 done except a real-EPUB run (none available here; please try `cargo run -p n2a-cli -- inspect your.epub`). Logic lives in `n2a-app::analyze` (`analyze_path`, `inspect_report`, `render_*`) so the UI import in A1 reuses it; the CLI is thin clap. `n2a text <epub> <n> [--no-title]`, `n2a chapters`, `n2a inspect [--json]`. Corpus files for manual runs: `cargo run -p n2a-testkit --bin write-corpus -- <dir>`.
 - 2026-12-07: T2.6 done. `n2a-app::library::Library` (import_epub, open_book, edit(Edit::*), redetect, find_book, open_default) persists after every edit and rewrites project.json. Import is idempotent by SHA-256 and rolls the book back if any step fails. `open_book` re-resolves boundaries by start fingerprint when the stored linearizer version differs (`reresolve`, nearest match, unresolved ones kept in place with an UnresolvedBoundary warning; falls back to redetect with a note if the result is invalid). Each `edit` re-parses the stored EPUB; A1 should cache `BookContent` per open book. CLI: `n2a import|books|show|select|rename|redetect`. A1 can build on this with the DTO layer and ts-rs bindings.
+- 2026-12-07: A1 done for library/chapters/text. `n2a-app`: `dto.rs` (ts-rs DTOs, `AppErrorDto` plus `From<LibraryError>`), `events.rs` (`EventSink`, Null/Stdout/Recording sinks, `AppEvent::channel`), `service.rs` (`AppService`, used by src-tauri; the CLI still calls `Library` directly). Commands registered: list_books, get_book, import_epub, remove_book, get_chapter_map, edit_chapter_map, apply_selection, redetect_chapters, preview_section. Other areas (TTS, jobs, output, settings) are not wired yet; add commands as each task lands, and use `AppErrorDto::not_implemented` for stubs. Bindings: `pnpm bindings` regenerates (`.cargo/config.toml` sets TS_RS_EXPORT_DIR); `pnpm bindings:check` is part of `pnpm check`. `SectionKind` has a DTO mirror because core stays free of ts-rs. Frontend: `src/lib/ipc.ts` (typed wrapper, `IpcError`, `onBackendEvent`), `src/lib/queries.ts`. Tauri async commands block a runtime worker (sync crates); acceptable for now. `pnpm dev` was not run (no display on this machine); `cargo check -p n2a-desktop` passes.

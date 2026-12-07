@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "pnpm --filter @n2a/desktop tauri dev",
     "web": "pnpm --filter @n2a/desktop dev",
-    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && pnpm --filter @n2a/desktop typecheck && pnpm --filter @n2a/desktop lint && pnpm --filter @n2a/desktop test",
-    "bindings": "cargo test --workspace export_bindings"
+    "check": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && pnpm --filter @n2a/desktop typecheck && pnpm --filter @n2a/desktop lint && pnpm --filter @n2a/desktop test && pnpm bindings:check",
+    "bindings": "cargo test --workspace export_bindings",
+    "bindings:check": "bash scripts/check-bindings.sh"
   }
 }
