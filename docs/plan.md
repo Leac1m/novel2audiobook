@@ -1,0 +1,458 @@
+# Implementation Plan
+
+**Status:** Ready for development. Planning is finished and implementation starts at T0.1.
+**Date:** 7 December 2026
+**Read first:** [`../CLAUDE.md`](../CLAUDE.md) (how to work),
+[`architecture.md`](architecture.md) (what to build),
+[`decisions.md`](decisions.md) (why).
+
+This is the working backlog. Each task is sized for **one focused coding
+session** and ends with something verifiable. Tasks follow the roadmap's
+order: build the processing core first, then a vertical slice, then polish.
+Milestones map to `roadmap.md` (M0–M7). The UI track (`A`/`U`) runs alongside
+the core once its dependencies are done.
+
+## How to use this file
+
+1. Pick the **first task in the sequence below whose dependencies are all
+   `done`** and whose status is `todo`. Set it to `in-progress` before you
+   start.
+2. Read the architecture sections the task cites. Implement it and meet the
+   **Done when** list (plus the definition of done in `CLAUDE.md`).
+3. Set the task to `done`, tick its boxes, and add a line under **Notes** at
+   the end of this file for anything the next session needs: deviations, new
+   ADRs, follow-ups. If you find new work, add a task with a new ID; don't
+   expand the current one.
+4. Status values are `todo`, `in-progress`, `done`, `blocked (reason)` and
+   `needs-human (reason)`.
+
+## Sequence and status
+
+| # | ID | Task | Depends on | Milestone | Status |
+|---|----|------|------------|-----------|--------|
+| 1 | T0.1 | Repository scaffold and CI | none | M0 | todo |
+| 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | todo |
+| 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | todo |
+| 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | todo |
+| 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | todo |
+| 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | todo |
+| 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | todo |
+| 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | todo |
+| 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | todo |
+| 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | todo |
+| 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | todo |
+| 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | todo |
+| 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | todo |
+| 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | todo |
+| 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | todo |
+| 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | todo |
+| 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | todo |
+| 18 | U3 | Chapter review table, editing and selection | U2 | M2 | todo |
+| 19 | U4 | Text preview and boundary editor | U3, T3.1 | M3 | todo |
+| 20 | T4.1 | TTS trait and Piper adapter | T0.2, T0.4, T1.1 | M4 | todo |
+| 21 | T4.2 | Piper runtime: managed install and custom mode | T4.1 | M4 | todo |
+| 22 | T4.3 | Voice catalog and voice manager | T4.1 | M4 | todo |
+| 23 | T5.1 | Audio: FFmpeg locate/managed, WAV, encode, validate, atomic promote | T0.3, T4.1 | M5 | todo |
+| 24 | T5.2 | Test/sample generation and CLI `voices`/`synth` | T4.2, T4.3, T5.1 | M4 | todo |
+| 25 | U5 | Voice studio UI | T5.2, U4 | M4 | todo |
+| 26 | T5.3 | Job engine: state machines, worker, sequential conversion | T5.1, T2.6 | M5 | todo |
+| 27 | T5.4 | Recovery, reconciliation, failure policy, multi-book queue | T5.3 | M5 | todo |
+| 28 | T5.5 | CLI `convert` and job integration tests (fake-piper) | T5.4 | M5 | todo |
+| 29 | U6a | Conversion manager UI (P0 controls) | T5.4, U5 | M5 | todo |
+| 30 | T6.1 | M4B builder | T5.3 | M6 | todo |
+| 31 | T6.2 | Stale detection and regenerate flow | T6.1, T2.6 | M6 | todo |
+| 32 | U7 | Output view (M4B build, files, stale markers) | T6.2, U6a | M6 | todo |
+| 33 | U8 | First-run onboarding and diagnostics page | U7 | M7 | todo |
+| 34 | U6b | P1: queue reorder, stop-after-current, ETA polish, Custom preset | U6a | M7 | todo |
+| 35 | R1 | Fault-injection and large-book hardening | T5.5, T6.1 | M7 | todo |
+| 36 | R2 | Packaging: Linux AppImage/deb and Windows NSIS | U8 | M7 | todo |
+| 37 | R3 | Licences and third-party notices | R2 | M7 | todo |
+| 38 | R4 | Windows validation pass | R2 | M7 | needs-human (Windows machine) |
+| 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | todo |
+
+**Release gates** (from roadmap §6):
+* **Internal alpha:** items 1–19 plus T4.1, T5.1 and T5.2. You can import,
+  review and correct chapters, preview text and synthesise a test.
+* **Feature-complete beta:** items 1–32.
+* **V1:** everything, with every PRD §11 acceptance criterion checked in R5.
+
+---
+
+## M0: Foundations and spikes
+
+### T0.1: Repository scaffold and CI
+*Refs: architecture §1–2, §13.*
+- [ ] Cargo workspace (edition 2024) with the empty crates `n2a-core, epub, tts, audio, fetch, store, jobs, app, cli, testkit`, each with a `lib.rs` doc comment stating its responsibility and dependency rule.
+- [ ] Tauri 2 app at `apps/desktop` (React + TS + Vite), with `src-tauri` as a workspace member. Product name `novel2audiobook`, identifier `app.novel2audiobook.desktop`.
+- [ ] Tailwind v4 and shadcn/ui initialised. ESLint and Prettier. Vitest with one smoke test.
+- [ ] `rustfmt.toml`, workspace clippy lints (`-D warnings` in CI), `.editorconfig`.
+- [ ] Root `package.json` scripts: `dev` (tauri dev), `check` (fmt check + clippy + cargo test + tsc + eslint + vitest), `bindings` (regenerate ts-rs).
+- [ ] GitHub Actions workflow: the `check` job on `ubuntu-latest` and `windows-latest` (install the Tauri Linux system dependencies on Ubuntu).
+- [ ] Tauri plugins: `dialog`, `opener`, `single-instance`.
+
+**Done when:** `pnpm dev` opens a window on Linux, `pnpm check` passes
+locally, and the CI workflow is valid YAML that runs the same steps.
+
+### T0.2: Spike: Piper
+*Refs: architecture §6.2–6.4, ADR-002. Output: `docs/spikes/piper.md` and a pinned manifest in `n2a-tts`.*
+- [ ] Download the legacy `2023.11.14-2` assets for linux x86_64, linux aarch64 and windows amd64. Record URLs, sizes and SHA-256 in `crates/tts/src/managed/manifest.rs`.
+- [ ] On Linux, confirm the following, and document the exact flags for each:
+  - running from the extracted directory (do we need `LD_LIBRARY_PATH` or `espeak-ng-data` paths?);
+  - `--output-raw` on stdout, stdin line handling, `--length_scale`, `--sentence_silence`, `--speaker`;
+  - the exit code and stderr when a model is missing or corrupt.
+- [ ] Install `piper-tts` (modern) in a throwaway venv under the scratchpad (`python3 -m venv`). Document its CLI flags and differences (raw output? stdin?), and decide how `Modern` dialect detection works from `--help`.
+- [ ] Download one small voice (for example `en_US-lessac-low`) and record the `voices.json` URL, its schema and the per-voice file layout. Check whether the `piper-samples` preview URLs follow a stable pattern.
+- [ ] Measure the real-time factor for a medium voice on this machine, to feed the ETA defaults.
+- [ ] Record any architecture §6 changes in the spike doc **and** update `architecture.md`.
+
+**Done when:** the spike doc answers every question above, the manifest is
+committed, and the architecture reflects the findings.
+
+### T0.3: Spike: FFmpeg and M4B
+*Refs: architecture §7, ADR-005/006. Output: `docs/spikes/ffmpeg.md`.*
+- [ ] Generate tone WAVs at 22.05 kHz mono, encode to MP3 (libmp3lame 64k CBR) and AAC (64k m4a), and check that ffprobe durations match the sample counts.
+- [ ] Concat-copy 5 and 1,000 AAC chapters into an M4B with an ffmetadata chapter file and a cover. Confirm chapter count and timing with `ffprobe -show_chapters`, and time the 1,000-chapter build.
+- [ ] Test titles containing `=`, `;`, `#`, `\`, Unicode and newlines (escaping).
+- [ ] Test the mixed-sample-rate fallback (re-encode path).
+- [ ] Choose the managed LGPL static FFmpeg source for Windows and Linux (for example BtbN `-lgpl` builds). Confirm they include `libmp3lame` and `aac`, and record URLs and checksums.
+- [ ] Listen to the Standard and High presets with real Piper output (from T0.2 if done) and confirm or adjust ADR-005.
+
+**Done when:** the spike doc has the exact working command lines, and the
+architecture §7 and ADR-005/006 are confirmed or updated.
+
+### T0.4: Testkit
+*Refs: architecture §14, roadmap §5.1.*
+- [ ] `EpubBuilder` (EPUB2 and EPUB3) with metadata, cover, manifest, spine (including `linear="no"`), nav or NCX or none, arbitrary XHTML bodies, and deliberately broken variants (bad paths, missing nav targets, malformed XHTML, path traversal entry, zip bomb).
+- [ ] A `corpus()` function returning named fixtures for every roadmap §5.1 / M2 critical case: mismatched filenames vs numbering (for example files `ch001..ch341` holding Chapters 1 and 11–350), fragment TOC, multiple chapters per file, a chapter spanning files, missing TOC, front matter and bonus content, non-contiguous numbering, duplicate titles, non-chapter nav entries, CJK numbering, a very long chapter.
+- [ ] `fake-piper` binary (legacy flags) emitting a sine tone proportional to text length, with `[[FAIL]]`, `[[CRASH]]` and `[[SLOW]]` markers, as described in the architecture.
+- [ ] A helper that writes the corpus to `target/fixtures/*.epub` for manual inspection.
+
+**Done when:** every corpus EPUB opens in a standard reader or passes
+`epubcheck` where available (deliberately broken ones excepted), and
+fake-piper is unit-tested.
+
+## M1: Core domain and persistence
+
+### T1.1: Core domain types and pure operations
+*Refs: architecture §4. PRD EPUB-05/06, CH-01…07, OUT-07…09.*
+- [ ] `ContentPos/ContentRange`, `SectionKind`, `Section`, `Detected`, `Overrides`, `ChapterNumber` (parsing digits, decimals, Roman numerals, English number words), `ChapterMap` with `validate()`.
+- [ ] Edit operations (`set_title`, `set_number`, `set_kind`, `clear_override`, `split_at`, `merge`, `move_boundary`, `reorder`, `set_selected`) as pure functions with error types.
+- [ ] `SelectionOp` resolution and `selection_summary()`, including the gap note.
+- [ ] Default inclusion per kind (ADR-015).
+- [ ] `PreparedText` and `TextItem` types and `text_hash`.
+- [ ] `naming` module: sanitiser, padding, collision suffixes, Windows reserved names. Property tests (`proptest`) for "the output is always a valid filename on both OSes".
+- [ ] Shared `ErrorCode` enum (stable string codes) and `recoverable` classification.
+
+**Done when:** unit tests cover every operation, including invariant
+violations, and none of it does IO.
+
+### T1.2: Store
+*Refs: architecture §3, §9. PRD LIB-04, SET-01…07.*
+- [ ] App dirs resolution with an override through the env var `N2A_DATA_DIR` (for tests and the CLI).
+- [ ] SQLite open (WAL, foreign keys on), embedded migrations, partial unique index.
+- [ ] Repositories: settings (typed get/set), books, chapter maps and sections, jobs and items, M4B builds.
+- [ ] An `atomic_write(path, bytes)` helper (tmp → fsync → rename) and a `project.json` snapshot writer (`schema_version: 1`).
+- [ ] Book import storage: copy to `projects/<id>/source.epub`, sha256, duplicate lookup.
+
+**Done when:** round-trip tests pass for each repository on a temp dir, and a
+migration test runs every migration from empty.
+
+### T1.3: Logging and diagnostics foundation
+*Refs: architecture §12. PRD ERR-04, JOB-15.*
+- [ ] `tracing` setup: JSON file appender with daily rotation and 14-day retention, plus a stderr layer in dev.
+- [ ] Span field conventions (`book_id`, `job_id`, `section_id`, `stage`) documented in code.
+- [ ] Per-book plain-text `conversion.log` writer.
+- [ ] A `Diagnostics` struct (versions, paths, runtime status) that can be filled in later.
+
+**Done when:** a test writes both logs to a temp dir with the expected fields.
+
+## M2/M3: EPUB, chapter mapping, text
+
+### T2.1: Safe archive, container, OPF, metadata, cover
+*Refs: architecture §5.1–5.2. PRD LIB-01…03, EPUB-01, §9.10.*
+- [ ] Zip reader with path validation and size, ratio and total limits (`EpubError::Unsafe`).
+- [ ] container.xml → OPF; parse metadata, manifest, spine and guide for EPUB 2 and 3.
+- [ ] Cover detection chain and magic-byte sniffing.
+- [ ] Clear `EpubError` variants that map to the user-facing codes.
+
+**Done when:** the corpus tests pass, including traversal and zip-bomb
+fixtures being rejected.
+
+### T2.2: Linearizer
+*Refs: architecture §5.3, ADR-004.*
+- [ ] html5ever walk producing blocks with tag, level, classes, epub:type, raw text and ids.
+- [ ] Skip and remove rules, scene-break detection, and the id → block map (including ancestor ids).
+- [ ] `LINEARIZER_VERSION` and the fingerprint function.
+
+**Done when:** snapshot tests of block output for the corpus, and malformed
+XHTML is parsed without panicking.
+
+### T2.3: Navigation resolution
+*Refs: architecture §5.4. PRD EPUB-01/02/06.*
+- [ ] EPUB3 nav TOC and landmarks parsing; EPUB2 NCX parsing.
+- [ ] Href decoding and resolution → `(spine_index, fragment)` → `ContentPos`, with warnings for out-of-spine, missing-id and backwards entries.
+
+**Done when:** the fragment-TOC, multi-chapter-file and mismatched-filename
+fixtures resolve to the correct positions.
+
+### T2.4: Chapter detector
+*Refs: architecture §5.5, ADR-015/019. PRD EPUB-03/07/09, roadmap M2 critical cases.*
+- [ ] Candidates, strategy selection (TOC-driven or heading-driven), title, number and kind rules, the pattern table, default selection, and all the warning types.
+- [ ] `DETECTOR_VERSION`.
+- [ ] `insta` snapshot per corpus fixture showing order, kind, title, number, range, evidence and warnings.
+
+**Done when:** every roadmap M2 "critical test case" has a snapshot whose
+result is correct (reviewed by hand), and no title or number ever comes from a
+filename. Add an explicit test that renames the files and gets identical
+output.
+
+### T3.1: Text preparation
+*Refs: architecture §5.6, ADR-014/021. PRD TXT-01…07.*
+- [ ] Section range → `PreparedText`: the cleanup rules, the spoken title with heading de-duplication, scene breaks, and the warnings.
+- [ ] `CLEANER_VERSION`.
+- [ ] Golden tests: expected text for each corpus fixture, including "no narrative dropped" checks (every word of the source paragraphs appears in the output).
+
+**Done when:** golden tests pass, and the overlapping-TOC fixture produces no
+duplicated text.
+
+### T2.5: CLI `inspect`, `chapters`, `text`
+*Refs: architecture §14.*
+- [ ] `n2a inspect <epub> [--json]` prints metadata, spine, TOC and detection result.
+- [ ] `n2a chapters <epub>` prints a table with warnings.
+- [ ] `n2a text <epub> <section-order>` prints `PreparedText` as the preview would show it.
+- [ ] Works on arbitrary EPUBs, such as those in `fixtures/private/`.
+
+**Done when:** the commands run against the corpus and one real EPUB, with
+readable output.
+
+### T2.6: Chapter-map edits, selection, persistence
+*Refs: architecture §4.1–4.2, §9. PRD EPUB-05/06/08/10, CH-*, SET-06.*
+- [ ] App-level service that loads a book (parse, then detect on first import, then save the map) and applies edits and selections, validating and persisting after each one.
+- [ ] Re-resolution by fingerprint when the stored linearizer version ≠ the current one, with warnings for anything that fails.
+- [ ] `redetect` (discards the user's edits; the caller must confirm).
+
+**Done when:** the edit → restart → reload round trip keeps titles, numbers,
+order, boundaries and selection (an integration test on a temp data dir).
+
+## App and UI track
+
+### A1: App facade, Tauri commands, bindings, events
+*Refs: architecture §10, ADR-017.*
+- [ ] `n2a-app` use cases for library, chapters and text. Other areas are stubbed with `todo!()`-free placeholders that return `NOT_IMPLEMENTED`.
+- [ ] `AppErrorDto` and the mapping from every crate error.
+- [ ] An `EventSink` trait with a Tauri implementation and a CLI (stdout) implementation.
+- [ ] Tauri commands for the implemented use cases; ts-rs export into `apps/desktop/src/bindings/`; a CI check that the bindings are current.
+- [ ] `src/lib/ipc.ts` with typed wrappers, plus TanStack Query setup.
+
+**Done when:** the frontend can call `list_books` and `import_epub` with typed
+results, and the bindings check passes.
+
+### U1: Desktop shell
+- [ ] Layout with a sidebar (Library, Queue, Settings), routing, the book page tabs, a theme (light and dark), toasts, an error boundary, and an error display with a "details" disclosure.
+- [ ] A Settings page skeleton (output root and data locations).
+
+**Done when:** you can navigate every route and errors render consistently.
+
+### U2: Library
+*PRD LIB-01…07, OUT-06/10.*
+- [ ] Import through the file dialog, plus drag-and-drop.
+- [ ] Duplicate prompt (open existing or import a copy).
+- [ ] Book cards with cover, title and author.
+- [ ] Remove, with an option to delete outputs (confirmed).
+- [ ] Output root chooser (global default and per-book override), remembered.
+
+**Done when:** you can import, restart, see the book with its cover, and remove it.
+
+### U3: Chapter review
+*PRD EPUB-04/05/07/08/09, CH-01…07, §7 detected vs edited.*
+- [ ] Virtualised table (test with a 3,000-section fixture).
+- [ ] Inline edit of title, number and kind, with an "edited" marker and per-field revert.
+- [ ] Reorder (move up/down and drag), with a warning shown when the order differs from reading order.
+- [ ] Selection: all, none, invert, range picker (from/to by displayed chapter), toggles by kind, row checkboxes, and a live selection summary (`Chapter 351 → Chapter 500`, gaps).
+- [ ] A warnings panel with filtering.
+- [ ] Re-detect (confirmed).
+
+**Done when:** every edit persists across a restart, and the table stays
+smooth at 3,000 rows.
+
+### U4: Text preview and boundary editor
+*PRD TXT-05/06, EPUB-05 boundaries.*
+- [ ] Preview pane rendering `PreparedText` (title, paragraphs, scene-break marker), with character count and warnings. Read-only.
+- [ ] Boundary editor: a block list for the surrounding spine range with "Start section here" and "Merge with previous".
+
+**Done when:** splitting and merging updates the table and the preview
+immediately and survives a restart.
+
+### U5: Voice studio
+*PRD TTS-03…11, VOICE-01…08.*
+- [ ] Piper mode chooser: managed install with progress, or custom executable and voice directories, with validation results.
+- [ ] Catalog with search, language and quality filters, size, a model-card link, and install/remove with progress.
+- [ ] Installed and external voices list.
+- [ ] Controls rendered **only** from `Capabilities`.
+- [ ] Sample playback; last-used voice and settings remembered.
+- [ ] Test generation from the selected chapter (first ~1,000 characters or a chosen paragraph range) with playback.
+
+**Done when:** from a clean data dir you can install managed Piper and a voice,
+then hear a sample and a chapter test.
+
+### U6a: Conversion manager (P0)
+*PRD JOB-01…12, QUEUE-01…04, ERR-01…03/06.*
+- [ ] "Add to queue" from a book, with a summary of selection, voice and preset.
+- [ ] Queue list with statuses.
+- [ ] Current job panel: `Chapter 37/150, 24.7%`, current title, ETA when available.
+- [ ] Pause, Resume and Cancel buttons.
+- [ ] Failed list with reasons and per-item and bulk Retry.
+- [ ] "Paused (interrupted)" banner after a restart; quit confirmation while running; blocked and runtime-paused states with actionable messages.
+
+**Done when:** a manual run with fake-piper exercises every control and state.
+
+### U7: Output view
+*PRD OUT-01…11.*
+- [ ] Per-book output summary: MP3 list with status, Stale flags with a Regenerate action (confirmed), a Build/Rebuild M4B button with progress and errors, and "Open folder".
+
+**Done when:** you can build an M4B from the UI, and a failed build leaves the MP3s visible and the build retryable.
+
+### U8: Onboarding and diagnostics
+*PRD ERR-05, §10, roadmap M7.*
+- [ ] First-run checklist: output folder, Piper (managed or custom), a voice, FFmpeg (detect or install).
+- [ ] Settings → Diagnostics with "Open logs folder" and "Copy diagnostics".
+
+**Done when:** a fresh profile is guided to its first successful test sample.
+
+### U6b: P1 queue extras
+*PRD JOB-04/13/14, QUALITY-02/03, ADR-009.*
+- [ ] Queue reorder, stop-after-current-book, ETA refinements, Custom audio preset.
+
+**Done when:** each feature has a test and can be dropped without affecting
+the P0 features.
+
+## M4: TTS
+
+### T4.1: TTS trait and Piper adapter
+*Refs: architecture §6.1–6.2.*
+- [ ] Trait, `Capabilities`, `SpeechSettings`, `PcmSink`, `CancelToken`, and `TtsError` with the recoverable/fatal split.
+- [ ] Piper adapter: dialect detection from `--help`, flag mapping, stdin writer, stdout PCM reader, stderr tail, kill on cancel, `CREATE_NO_WINDOW`.
+- [ ] Model config parsing (sample rate, speakers).
+
+**Done when:** tests against fake-piper cover success, `[[FAIL]]`, `[[CRASH]]`
+and cancel during `[[SLOW]]`, and an `#[ignore]` real-Piper test passes
+locally.
+
+### T4.2: Piper runtime
+*Refs: architecture §6.3. PRD TTS-03/04/05/12.*
+- [ ] `n2a-fetch`: HTTPS download with progress and cancel, SHA-256/MD5 verification, safe tar.gz and zip extraction (path validation as in §5.1).
+- [ ] Managed install, uninstall, smoke test and status.
+- [ ] Custom executable validation; never writes to custom paths.
+- [ ] `diagnose()` with actionable messages for missing or incompatible runtimes and models.
+
+**Done when:** a managed install works end to end on Linux, and a corrupted
+download is rejected with a clear error.
+
+### T4.3: Voice catalog and manager
+*Refs: architecture §6.4, ADR-018. PRD TTS-07…10.*
+- [ ] Bundled `voices.json` snapshot plus ETag refresh and cache.
+- [ ] Search and filters.
+- [ ] Install (size and MD5 verified) and remove (managed only).
+- [ ] External voice scan and compatibility check.
+
+**Done when:** a voice can be installed, used by the adapter and removed, and
+the external voice directory is detected.
+
+## M5: Audio and jobs
+
+### T5.1: Audio pipeline
+*Refs: architecture §7.1–7.2, ADR-005/006. PRD OUT-01, QUALITY-01, §9.1–9.2.*
+- [ ] FFmpeg/ffprobe resolution (custom, PATH, managed), encoder check, managed LGPL download through `n2a-fetch`.
+- [ ] `WavSink`; MP3 and AAC encode with the preset, volume filter and ID3 tags; ffprobe validation; atomic promote; cleanup on failure or cancel.
+
+**Done when:** tone and fake-piper input produce validated MP3 and M4A files,
+and a forced validation failure leaves no final file behind.
+
+### T5.2: Test/sample generation and CLI
+*PRD TTS-11, VOICE-05…08.*
+- [ ] `voice_sample` and `generate_test` (first ~1,000 characters or a paragraph range) writing to `<data>/tmp/samples/`, using the full pipeline.
+- [ ] Persist last-used voice and settings.
+- [ ] CLI: `n2a voices list|search|install|remove`, `n2a synth <epub> <section> [--chars N]`.
+
+**Done when:** the CLI produces a playable test MP3 with a real voice.
+
+### T5.3: Job engine
+*Refs: architecture §8.1–8.2, §8.5, ADR-013/016. PRD JOB-01…03/05…12, CH-05.*
+- [ ] Job and item state machines as explicit enums with transition functions (unit-tested, illegal transitions rejected).
+- [ ] Worker thread, command channel, `EventSink` events.
+- [ ] Build items from selected sections only, with a profile and preset snapshot.
+- [ ] Sequential processing through extract → synth → encode → validate → promote → persist.
+- [ ] Immediate pause and resume, cancel, retry and regenerate. Progress by characters, and ETA.
+- [ ] Persist every transition and the snapshot.
+
+**Done when:** unit tests cover every transition, and an integration test
+converts a 10-section fixture with fake-piper.
+
+### T5.4: Recovery, failure policy, queue
+*Refs: architecture §8.3–8.4, ADR-007/008. PRD JOB-05/07/09/10, QUEUE-01…04, §9.*
+- [ ] Startup recovery (interrupted flag, Running → Pending, tmp cleanup) and reconciliation against disk.
+- [ ] Error classification and the escalation rule (3 consecutive identical failures).
+- [ ] Book-fatal → Blocked → next book; runtime-fatal → queue paused.
+- [ ] Multi-book sequential queue with independent per-book state.
+
+**Done when:** integration tests pass for each policy row in architecture §8.4.
+
+### T5.5: CLI `convert` and job integration tests
+*Refs: roadmap §5.3.*
+- [ ] `n2a convert <book-id|epub> [--range a..b] [--voice key]` runs headless with progress output and Ctrl-C = pause.
+- [ ] Integration suite (fake-piper): failure continues; retry doesn't regenerate successful chapters; pause and resume; cancel then resume; **kill -9 during a chapter → restart → resume** with no regeneration of completed items; never synthesises unselected sections.
+
+**Done when:** the suite is green in CI on Linux and Windows.
+
+## M6: M4B
+
+### T6.1: M4B builder
+*Refs: architecture §7.3. PRD OUT-02…05/11, §9.7.*
+- [ ] Ordered input from the current map and titles, ffmetadata with escaping, cover attachment, stream copy with the re-encode fallback, validation, atomic promote, build records, and retry.
+- [ ] CLI `n2a m4b <book-id>`.
+
+**Done when:** a fake-piper book produces an M4B whose ffprobe chapters
+match the titles and order, and a forced failure leaves the MP3s untouched.
+
+### T6.2: Stale detection and regenerate
+*Refs: ADR-020. PRD §9.5.*
+- [ ] `text_hash` comparison after map edits or a cleaner version bump; a Stale flag in DTOs; an explicit regenerate path that confirms and replaces atomically.
+
+**Done when:** editing a completed chapter's title or boundary flags it as
+Stale and nothing regenerates without a command.
+
+## M7: Hardening and release
+
+### R1: Fault injection and large books
+*Roadmap M7 tasks.*
+- [ ] Disk-full simulation (small tmpfs or a quota), read-only output directory, missing Piper or voice mid-queue, ffmpeg killed during M4B, a 3,000-section book end to end with fake-piper, and a multi-hour soak with real Piper (optional, manual).
+
+**Done when:** every case ends in the documented state with an actionable
+message. Fix bugs as new tasks.
+
+### R2: Packaging
+- [ ] Tauri bundling for AppImage and .deb on Linux and an NSIS installer on Windows, version from the workspace, app icons, a CI release workflow that builds artifacts on tags.
+
+**Done when:** the installers build in CI and the Linux AppImage runs on a clean profile.
+
+### R3: Licences and third-party notices
+- [ ] `cargo about` (or equivalent) plus a JS licence report → `THIRD_PARTY_NOTICES`; an About dialog; Piper (MIT legacy) and FFmpeg (LGPL) notices; per-voice licence links surfaced (ADR-018).
+
+**Done when:** the notices ship in the bundle and the About dialog shows them.
+
+### R4: Windows validation (needs a human or a Windows VM)
+- [ ] Run the roadmap §5.4 manual acceptance script on Windows 10 and 11, then file a task for each defect.
+
+### R5: Acceptance and docs
+- [ ] Go through PRD §11 criteria 1–20, recording evidence (test name or manual step) in `docs/acceptance.md`.
+- [ ] User guide (`docs/user-guide.md`), troubleshooting, known limitations.
+- [ ] README updated.
+
+**Done when:** every criterion has evidence on both OSes.
+
+---
+
+## Notes
+
+<!-- Append dated, one-line notes for the next session: deviations, new ADRs, follow-ups, gotchas. -->
+- 2026-12-07: Planning finished. Stack and managed Piper source confirmed by the user (ADR-001, ADR-002). Start with T0.1.

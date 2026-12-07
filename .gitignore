@@ -1,0 +1,32 @@
+# Rust
+/target/
+**/target/
+
+# Node / frontend
+node_modules/
+dist/
+apps/desktop/src-tauri/gen/schemas/
+*.tsbuildinfo
+.vite/
+
+# Test fixtures that must never be committed (copyrighted books)
+fixtures/private/
+
+# Local runtime artifacts
+*.onnx
+*.onnx.json
+*.wav
+*.mp3
+*.m4a
+*.m4b
+!crates/testkit/assets/**
+
+# Env / editor / OS
+.env
+.env.*
+.claude/settings.local.json
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
