@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc b96c71b4637d077b2a3051076dad21b40439499aad6723cf0ce5b71f9732153e # shrinks to title = "¡a A¡a¡¡A¡¡¡¡¡AAa¡¡¡¡¡¡! ¡\u{e000}\u{e000}¡0A ¡¡A¡ ¡A \u{591} aa\u{312}¡aaAA¡0¡ Aa¡ ¡ a¡¡a¤`.\u{55c2b}`'#\u{d3054}?Ç*^b+.\u{62495}:\u{6db8a}\"浛\u{3fa52}🕴加A\u{e27a3}\u{9a710}\u{bc7e7}.'c𪊓$\u{984e7}n'\u{a3936}&\u{8b285}¼\u{ea1cb}Y.$\u{ccca5}\u{202e}\u{c6572}!°\\\u{6f503}%\"�w\u{aba64}ucȺ"
+cc c9ab2001821215ca813033c28bcc441351c62c609f96ac05f4bea3eecd0bb266 # shrinks to title = "0₠A﷏0𛅐𞸩𐠿A0𑌪 !𑎷a 🪏 𑌵a￼ਾ A\u{f99}a؆A𑊊 \u{d81} \u{b55}0® 𘠀ⴰ !®\u{cca}𐇐A®𞺡a0 🌀 AA®A !𞸧a𝌀0𓑠0 ® 𐠀𞓐a𐊀®a 🌀𐖗 0 a🌀 a Σ￼ \u{a51} 0 ! A\u{cc6} ! \u{16f8f}ῆA0¡ A 0 !0 ﶒ\u{113c7}𑼾", total = 10000, index_seed = 0

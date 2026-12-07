@@ -36,7 +36,7 @@ the core once its dependencies are done.
 | 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | done |
 | 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | in-progress |
 | 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | done |
-| 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | todo |
+| 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | done |
 | 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | todo |
 | 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | todo |
 | 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | todo |
@@ -137,13 +137,13 @@ fake-piper is unit-tested.
 
 ### T1.1: Core domain types and pure operations
 *Refs: architecture §4. PRD EPUB-05/06, CH-01…07, OUT-07…09.*
-- [ ] `ContentPos/ContentRange`, `SectionKind`, `Section`, `Detected`, `Overrides`, `ChapterNumber` (parsing digits, decimals, Roman numerals, English number words), `ChapterMap` with `validate()`.
-- [ ] Edit operations (`set_title`, `set_number`, `set_kind`, `clear_override`, `split_at`, `merge`, `move_boundary`, `reorder`, `set_selected`) as pure functions with error types.
-- [ ] `SelectionOp` resolution and `selection_summary()`, including the gap note.
-- [ ] Default inclusion per kind (ADR-015).
-- [ ] `PreparedText` and `TextItem` types and `text_hash`.
-- [ ] `naming` module: sanitiser, padding, collision suffixes, Windows reserved names. Property tests (`proptest`) for "the output is always a valid filename on both OSes".
-- [ ] Shared `ErrorCode` enum (stable string codes) and `recoverable` classification.
+- [x] `ContentPos/ContentRange`, `SectionKind`, `Section`, `Detected`, `Overrides`, `ChapterNumber` (parsing digits, decimals, Roman numerals, English number words), `ChapterMap` with `validate()`.
+- [x] Edit operations (`set_title`, `set_number`, `set_kind`, `clear_override`, `split_at`, `merge`, `move_boundary`, `reorder`, `set_selected`) as pure functions with error types.
+- [x] `SelectionOp` resolution and `selection_summary()`, including the gap note.
+- [x] Default inclusion per kind (ADR-015).
+- [x] `PreparedText` and `TextItem` types and `text_hash`.
+- [x] `naming` module: sanitiser, padding, collision suffixes, Windows reserved names. Property tests (`proptest`) for "the output is always a valid filename on both OSes".
+- [x] Shared `ErrorCode` enum (stable string codes) and `recoverable` classification.
 
 **Done when:** unit tests cover every operation, including invariant
 violations, and none of it does IO.
@@ -467,3 +467,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T0.1 done. `pnpm dev` runs `tauri dev` (root script); `pnpm web` runs Vite alone. TypeScript is pinned to ~6 because typescript-eslint does not support TS 7. shadcn is initialised (`components.json`, `button` added; tokens live in `src/styles/tokens.css`, a stub until U1). The app icon is a placeholder. First cold `cargo check` takes ~7 min (Tauri deps). `pnpm bindings` is a placeholder until ts-rs DTOs exist (A1). CI workflow untested until pushed.
 - 2026-12-07: T0.2 done (`docs/spikes/piper.md`). Only Linux x86_64 was executed; Windows and aarch64 binaries are checksummed but untested (R4). One argument vector works for both Piper dialects. Network to GitHub/PyPI is slow here, so `n2a-fetch` needs resume/stall handling. RTF is about 0.04 for a low voice.
 - 2026-12-07: T0.4 done. `n2a-testkit` has 23 corpus fixtures (17 valid, 6 broken; `corpus()`), `cargo run -p n2a-testkit --bin write-corpus` writes them to `target/fixtures/`. `epubcheck` is not installed here, so validity was checked by an independent zip and XML parse instead. `fake_piper_path()` finds the binary next to the test exe. The zip crate is v9: `ZipFile::name()` and `file_names()` return `Result`, so the importer must handle names it rejects (path traversal) as errors. The `zip_bomb` fixture declares 256 MiB. The testkit crate opts out of the unwrap/expect lints.
+- 2026-12-07: T1.1 done. `n2a-core` has positions, ids (UUIDv7), kinds, chapter numbers, sections, the chapter map with all edit ops, selection ops, `PreparedText` and `text_hash`, naming, and `ErrorCode` with `FailureClass`. Choices to know: `Range` selection replaces the selection; `set_kind` does not touch `selected`; selection edits do not set `user_modified`; `split_at`/`move_boundary` take the new fingerprint and id from the caller because core cannot compute them; a split section's detected title is a placeholder `<title> (part 2)`. Naming now also caps stems at 200 UTF-8 bytes (found by proptest: 120 emoji exceed 255 bytes). The pinned `text_hash` golden value in `text.rs` must only change with a deliberate scheme version bump. `proptest-regressions/` is committed on purpose.

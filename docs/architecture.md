@@ -224,8 +224,9 @@ audio a chapter should have, and is used to detect stale audio (ADR-020).
 The index is padded to `max(3, digits(total))`. Sanitisation, in order:
 NFC normalise; strip control characters; replace `<>:"/\|?*` with `-`; collapse
 whitespace; trim trailing dots and spaces; suffix Windows reserved names
-(`CON, PRN, AUX, NUL, COM1–9, LPT1–9`) with `_`; truncate to 120 characters
-without splitting a grapheme. Collisions within a book are resolved by
+(`CON, PRN, AUX, NUL, COM1–9, LPT1–9`) with `_`; truncate to 120 graphemes and 200
+UTF-8 bytes (whichever is reached first, never splitting a grapheme, because
+filesystems cap names at 255 bytes and 120 emoji would exceed that). Collisions within a book are resolved by
 appending ` (2)`, ` (3)` and so on. The same sanitiser is used for the book
 folder. A chapter's filename is fixed when its audio completes and stored on
 the job item. Renaming a chapter later changes M4B chapter titles but not
