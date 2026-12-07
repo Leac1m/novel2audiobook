@@ -515,3 +515,15 @@ mod tests {
         );
     }
 }
+
+/// A section's prepared text plus where each paragraph came from, for the boundary editor.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct SectionPreviewDto {
+    pub text: PreparedTextDto,
+    /// One entry per item of `text.items`: the source block of a paragraph, else none.
+    pub anchors: Vec<Option<PosDto>>,
+    /// The section before this one in the book, if any (the target of "merge with previous").
+    pub previous_section_id: Option<String>,
+    pub title: String,
+}

@@ -67,7 +67,10 @@ export function useEditChapters(bookId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (edit: ChapterEditDto) => ipc.editChapterMap(bookId, edit),
-    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
+    onSuccess: (map) => {
+      qc.setQueryData(queryKeys.chapterMap(bookId), map)
+      void qc.invalidateQueries({ queryKey: ['preview', bookId] })
+    },
   })
 }
 
@@ -75,7 +78,10 @@ export function useSelectChapters(bookId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (op: SelectionOpDto) => ipc.applySelection(bookId, op),
-    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
+    onSuccess: (map) => {
+      qc.setQueryData(queryKeys.chapterMap(bookId), map)
+      void qc.invalidateQueries({ queryKey: ['preview', bookId] })
+    },
   })
 }
 
@@ -83,6 +89,18 @@ export function useRedetect(bookId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => ipc.redetectChapters(bookId),
-    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
+    onSuccess: (map) => {
+      qc.setQueryData(queryKeys.chapterMap(bookId), map)
+      void qc.invalidateQueries({ queryKey: ['preview', bookId] })
+    },
+  })
+}
+
+export function useSectionPreview(bookId: string, sectionId: string | undefined) {
+  return useQuery({
+    // The chapter map is part of the key's scope: edits to boundaries must refetch.
+    queryKey: ['preview', bookId, sectionId],
+    queryFn: () => ipc.previewWithAnchors(bookId, sectionId as string),
+    enabled: sectionId !== undefined,
   })
 }

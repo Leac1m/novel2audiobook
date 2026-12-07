@@ -5,6 +5,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { AppErrorDto } from '../bindings/AppErrorDto'
 import type { AppEvent } from '../bindings/AppEvent'
 import type { BookDto } from '../bindings/BookDto'
+import type { SectionPreviewDto } from '../bindings/SectionPreviewDto'
 import type { ChapterEditDto } from '../bindings/ChapterEditDto'
 import type { ChapterMapDto } from '../bindings/ChapterMapDto'
 import type { ImportResultDto } from '../bindings/ImportResultDto'
@@ -65,6 +66,8 @@ export const ipc = {
   redetectChapters: (bookId: string) => call<ChapterMapDto>('redetect_chapters', { bookId }),
   previewSection: (bookId: string, sectionId: string, announceTitle = true) =>
     call<PreparedTextDto>('preview_section', { bookId, sectionId, announceTitle }),
+  previewWithAnchors: (bookId: string, sectionId: string, announceTitle = true) =>
+    call<SectionPreviewDto>('preview_with_anchors', { bookId, sectionId, announceTitle }),
 }
 
 /** Backend event channels, as named by `AppEvent::channel` in n2a-app. */

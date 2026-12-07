@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use n2a_app::dto::{
     AppErrorDto, BookDto, ChapterEditDto, ChapterMapDto, ImportResultDto, PreparedTextDto,
-    SelectionOpDto,
+    SectionPreviewDto, SelectionOpDto,
 };
 use n2a_app::events::{AppEvent, EventSink};
 use n2a_app::service::AppService;
@@ -119,6 +119,18 @@ async fn preview_section(
         .preview_section(&book_id, &section_id, announce_title)
 }
 
+#[tauri::command]
+async fn preview_with_anchors(
+    state: State<'_, AppState>,
+    book_id: String,
+    section_id: String,
+    announce_title: bool,
+) -> Res<SectionPreviewDto> {
+    state
+        .0
+        .preview_with_anchors(&book_id, &section_id, announce_title)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -148,6 +160,7 @@ pub fn run() {
             apply_selection,
             redetect_chapters,
             preview_section,
+            preview_with_anchors,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {

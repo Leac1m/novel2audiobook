@@ -262,6 +262,71 @@ impl AppService {
         Ok(PreparedTextDto::from(&t))
     }
 
+    /// The preview with the source position of every paragraph.
+    pub fn preview_with_anchors(
+        &self,
+        book_id: &str,
+        section_id: &str,
+        announce_title: bool,
+    ) -> Res<SectionPreviewDto> {
+        let text = self.preview_section(book_id, section_id, announce_title)?;
+        let id = parse_book(book_id)?;
+        let sid = parse_section(section_id)?;
+        let o = self
+            .library
+            .open_book(id)
+            .map_err(|e| AppErrorDto::from(e).with_book(id))?;
+        let s = o.map.section(sid).ok_or_else(|| {
+            AppErrorDto::new(
+                ErrorCode::SectionNotFound,
+                "That section no longer exists.",
+                None,
+            )
+        })?;
+        // Paragraphs are the section's non-empty text blocks, minus any leading heading
+        // that repeated the title, so align from the end.
+        let blocks: Vec<(ContentPos, String)> = o
+            .content
+            .blocks_in(ContentRange::new(s.range.start, s.range.end))
+            .filter(|(_, b)| b.kind == n2a_epub::BlockKind::Text)
+            .map(|(p, b)| (p, n2a_epub::clean_text(&b.text_raw)))
+            .filter(|(_, t)| !t.is_empty())
+            .collect();
+        let n_par = text
+            .items
+            .iter()
+            .filter(|i| matches!(i, TextItemDto::Paragraph(_)))
+            .count();
+        let tail = &blocks[blocks.len().saturating_sub(n_par)..];
+        let mut it = tail.iter();
+        let anchors = text
+            .items
+            .iter()
+            .map(|i| match i {
+                TextItemDto::Paragraph(t) => it.next().and_then(|(p, bt)| {
+                    (bt == t).then_some(PosDto {
+                        spine_index: p.spine_index,
+                        block_index: p.block_index,
+                    })
+                }),
+                _ => None,
+            })
+            .collect();
+        let previous = o
+            .map
+            .in_reading_order()
+            .into_iter()
+            .take_while(|x| x.id != sid)
+            .last()
+            .map(|x| x.id.to_string());
+        Ok(SectionPreviewDto {
+            text,
+            anchors,
+            previous_section_id: previous,
+            title: s.title().to_string(),
+        })
+    }
+
     /// Placeholder for areas that arrive in later tasks.
     pub fn not_implemented<T>(&self, what: &str) -> Res<T> {
         Err(AppErrorDto::not_implemented(what))
@@ -342,6 +407,38 @@ mod tests {
         );
         s.remove_book(&r.book.id).expect("remove");
         assert!(s.list_books().expect("list").is_empty());
+    }
+
+    #[test]
+    fn previews_carry_a_source_position_for_every_paragraph() {
+        let (t, s, _) = svc();
+        let r = s
+            .import_epub(&file(t.path(), "epub3_basic"), false)
+            .expect("import");
+        let m = s.get_chapter_map(&r.book.id).expect("map");
+        let p = s
+            .preview_with_anchors(&r.book.id, &m.sections[1].id, true)
+            .expect("preview");
+        assert_eq!(p.anchors.len(), p.text.items.len());
+        assert_eq!(
+            p.previous_section_id.as_deref(),
+            Some(m.sections[0].id.as_str())
+        );
+        for (item, a) in p.text.items.iter().zip(&p.anchors) {
+            assert_eq!(matches!(item, TextItemDto::Paragraph(_)), a.is_some());
+        }
+        // Splitting at a paragraph's anchor makes a new section that starts there.
+        let at = p.anchors.iter().flatten().nth(1).expect("anchor").clone();
+        let m2 = s
+            .edit_chapter_map(
+                &r.book.id,
+                ChapterEditDto::Split {
+                    section_id: m.sections[1].id.clone(),
+                    at,
+                },
+            )
+            .expect("split");
+        assert_eq!(m2.sections.len(), m.sections.len() + 1);
     }
 
     #[test]
