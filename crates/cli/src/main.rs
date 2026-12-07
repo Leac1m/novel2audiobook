@@ -7,6 +7,8 @@ use clap::{Parser, Subcommand};
 use n2a_app::analyze::{
     analyze_path, inspect_report, render_chapters, render_inspect, render_section_text,
 };
+use n2a_app::core::SelectionOp;
+use n2a_app::library::{Edit, Library};
 
 #[derive(Parser)]
 #[command(name = "n2a", version, about = "Novel to audiobook: developer CLI")]
@@ -26,6 +28,22 @@ enum Command {
     },
     /// Print the detected chapters with warnings.
     Chapters { epub: PathBuf },
+    /// Add an EPUB to the library (detects chapters and stores the result).
+    Import { epub: PathBuf },
+    /// List the books in the library.
+    Books,
+    /// Show a library book's chapters. Use the id or a unique start of it.
+    Show { book: String },
+    /// Choose which chapters are converted: `all`, `none` or a range like `3-7` (as numbered by `show`).
+    Select { book: String, what: String },
+    /// Change a section's title.
+    Rename {
+        book: String,
+        section: usize,
+        title: String,
+    },
+    /// Detect chapters again, discarding your edits.
+    Redetect { book: String },
     /// Print the prepared text of one section (its number in the `chapters` table).
     Text {
         epub: PathBuf,
@@ -55,6 +73,85 @@ fn main() -> Result<()> {
                 .with_context(|| format!("could not read {}", epub.display()))?;
             print!("{}", render_chapters(&inspect_report(&mut a).sections));
         }
+        Command::Import { epub } => {
+            let lib = Library::open_default()?;
+            let out = lib
+                .import_epub(&epub)
+                .with_context(|| format!("could not import {}", epub.display()))?;
+            println!(
+                "{} {} ({})",
+                if out.already_present {
+                    "Already in the library:"
+                } else {
+                    "Imported:"
+                },
+                out.book.title,
+                out.book.id
+            );
+        }
+        Command::Books => {
+            let lib = Library::open_default()?;
+            for b in lib.store().list_books()? {
+                println!("{}  {}  {}", b.id, b.title, b.authors.join(", "));
+            }
+        }
+        Command::Show { book } => {
+            let (lib, id) = find(&book)?;
+            let o = lib.open_book(id)?;
+            let lines: Vec<_> = o
+                .map
+                .in_output_order()
+                .into_iter()
+                .map(n2a_app::analyze::section_line)
+                .collect();
+            print!("{}", render_chapters(&lines));
+            println!("{}", o.map.selection_summary());
+            for n in o.notes {
+                println!("note: {n}");
+            }
+        }
+        Command::Select { book, what } => {
+            let (lib, id) = find(&book)?;
+            let op = match what.as_str() {
+                "all" => SelectionOp::All,
+                "none" => SelectionOp::None,
+                r => {
+                    let (a, b) = r
+                        .split_once('-')
+                        .context("use `all`, `none` or a range like 3-7")?;
+                    SelectionOp::Range {
+                        from_order: a.trim().parse::<u32>()?.saturating_sub(1),
+                        to_order: b.trim().parse::<u32>()?.saturating_sub(1),
+                    }
+                }
+            };
+            let m = lib.edit(id, Edit::Select(op))?;
+            println!("{}", m.selection_summary());
+        }
+        Command::Rename {
+            book,
+            section,
+            title,
+        } => {
+            let (lib, id) = find(&book)?;
+            let m = lib.open_book(id)?.map;
+            let s = m
+                .in_output_order()
+                .into_iter()
+                .nth(section.saturating_sub(1))
+                .context("no such section")?
+                .id;
+            lib.edit(id, Edit::SetTitle(s, title))?;
+            println!("Renamed.");
+        }
+        Command::Redetect { book } => {
+            let (lib, id) = find(&book)?;
+            let m = lib.redetect(id)?;
+            println!(
+                "Detected {} sections; earlier edits were discarded.",
+                m.sections.len()
+            );
+        }
         Command::Text {
             epub,
             section,
@@ -72,4 +169,12 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn find(text: &str) -> Result<(Library, n2a_app::core::BookId)> {
+    let lib = Library::open_default()?;
+    let book = lib
+        .find_book(text)?
+        .with_context(|| format!("no single book matches {text:?}; run `n2a books`"))?;
+    Ok((lib, book.id))
 }

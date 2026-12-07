@@ -112,7 +112,7 @@ fn warn_text(w: &SectionWarning) -> String {
     }
 }
 
-fn section_line(s: &Section) -> SectionLine {
+pub fn section_line(s: &Section) -> SectionLine {
     SectionLine {
         order: s.order,
         selected: s.selected,

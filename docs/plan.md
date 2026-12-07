@@ -45,7 +45,7 @@ the core once its dependencies are done.
 | 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | done |
 | 12 | T3.1 | Text preparation (`PreparedText`) | T2.4 | M3 | done |
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | done |
-| 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | todo |
+| 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | done |
 | 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | todo |
 | 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | todo |
 | 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | todo |
@@ -229,9 +229,9 @@ readable output.
 
 ### T2.6: Chapter-map edits, selection, persistence
 *Refs: architecture §4.1–4.2, §9. PRD EPUB-05/06/08/10, CH-*, SET-06.*
-- [ ] App-level service that loads a book (parse, then detect on first import, then save the map) and applies edits and selections, validating and persisting after each one.
-- [ ] Re-resolution by fingerprint when the stored linearizer version ≠ the current one, with warnings for anything that fails.
-- [ ] `redetect` (discards the user's edits; the caller must confirm).
+- [x] App-level service that loads a book (parse, then detect on first import, then save the map) and applies edits and selections, validating and persisting after each one.
+- [x] Re-resolution by fingerprint when the stored linearizer version ≠ the current one, with warnings for anything that fails.
+- [x] `redetect` (discards the user's edits; the caller must confirm).
 
 **Done when:** the edit → restart → reload round trip keeps titles, numbers,
 order, boundaries and selection (an integration test on a temp data dir).
@@ -477,3 +477,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T2.4 done. `detect(book_id, &content, &nav)` returns a `Detection { map, strategy, warnings }`; `DETECTOR_VERSION`=1. Titles come from the heading, then the contents label, then the first line. Numbers and kinds come only from title patterns (`patterns.rs`, a data table; English plus CJK 第N章), `epub:type` and landmarks, then position. Spine document file names are never read. Added `SectionWarning` variants DuplicateNumber, ShortSection, VeryLong, TitleMismatch, NotInToc. Choices not in the architecture text: (1) in contents mode, numbered `Chapter N` headings the contents missed become sections flagged NotInToc (this is how multi-chapter files work); (2) unnumbered sections of 1000 or more characters between or without numbered chapters are promoted to Chapter with LowConfidence; (3) non-linear documents are standalone, unselected sections; (4) Unknown kinds get Low confidence. 17 insta snapshots in crates/epub/snapshots were reviewed by hand. Render helper: `render_detection`, for T2.5.
 - 2026-12-07: T3.1 done. `prepare_text(&content, range, title, PrepareOptions{announce_title})` is the single path for preview and TTS; `clean_text` is public for reuse. `CLEANER_VERSION`=1. Cleaner: NFC, exotic spaces to space, removes U+200B/2060/FEFF/00AD (ZWJ and ZWNJ are kept on purpose for Persian and Indic text), collapses whitespace, keeps `<br>` as `\n`, tidies spacing around `, . ; : ! ? ) ]` and closing curly quotes and after `( [` and opening curly quotes. A leading heading is dropped only when announcing titles is on and its letters are contained in the title. Golden test: for every valid fixture the letters/digits of all section paragraphs, in order, equal those of the source blocks (nothing dropped or duplicated). Not done here: golden text snapshots per fixture (the stream-equality test covers the no-loss goal).
 - 2026-12-07: T2.5 done except a real-EPUB run (none available here; please try `cargo run -p n2a-cli -- inspect your.epub`). Logic lives in `n2a-app::analyze` (`analyze_path`, `inspect_report`, `render_*`) so the UI import in A1 reuses it; the CLI is thin clap. `n2a text <epub> <n> [--no-title]`, `n2a chapters`, `n2a inspect [--json]`. Corpus files for manual runs: `cargo run -p n2a-testkit --bin write-corpus -- <dir>`.
+- 2026-12-07: T2.6 done. `n2a-app::library::Library` (import_epub, open_book, edit(Edit::*), redetect, find_book, open_default) persists after every edit and rewrites project.json. Import is idempotent by SHA-256 and rolls the book back if any step fails. `open_book` re-resolves boundaries by start fingerprint when the stored linearizer version differs (`reresolve`, nearest match, unresolved ones kept in place with an UnresolvedBoundary warning; falls back to redetect with a note if the result is invalid). Each `edit` re-parses the stored EPUB; A1 should cache `BookContent` per open book. CLI: `n2a import|books|show|select|rename|redetect`. A1 can build on this with the DTO layer and ts-rs bindings.
