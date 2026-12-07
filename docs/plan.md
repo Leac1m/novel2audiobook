@@ -39,7 +39,7 @@ the core once its dependencies are done.
 | 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | done |
 | 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | done |
 | 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | done |
-| 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | todo |
+| 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | done |
 | 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | todo |
 | 10 | T2.3 | Navigation: EPUB3 nav and NCX resolution | T2.2 | M2 | todo |
 | 11 | T2.4 | Chapter detector and warnings | T2.3 | M2 | todo |
@@ -172,10 +172,10 @@ migration test runs every migration from empty.
 
 ### T2.1: Safe archive, container, OPF, metadata, cover
 *Refs: architecture §5.1–5.2. PRD LIB-01…03, EPUB-01, §9.10.*
-- [ ] Zip reader with path validation and size, ratio and total limits (`EpubError::Unsafe`).
-- [ ] container.xml → OPF; parse metadata, manifest, spine and guide for EPUB 2 and 3.
-- [ ] Cover detection chain and magic-byte sniffing.
-- [ ] Clear `EpubError` variants that map to the user-facing codes.
+- [x] Zip reader with path validation and size, ratio and total limits (`EpubError::Unsafe`).
+- [x] container.xml → OPF; parse metadata, manifest, spine and guide for EPUB 2 and 3.
+- [x] Cover detection chain and magic-byte sniffing.
+- [x] Clear `EpubError` variants that map to the user-facing codes.
 
 **Done when:** the corpus tests pass, including traversal and zip-bomb
 fixtures being rejected.
@@ -470,3 +470,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T1.1 done. `n2a-core` has positions, ids (UUIDv7), kinds, chapter numbers, sections, the chapter map with all edit ops, selection ops, `PreparedText` and `text_hash`, naming, and `ErrorCode` with `FailureClass`. Choices to know: `Range` selection replaces the selection; `set_kind` does not touch `selected`; selection edits do not set `user_modified`; `split_at`/`move_boundary` take the new fingerprint and id from the caller because core cannot compute them; a split section's detected title is a placeholder `<title> (part 2)`. Naming now also caps stems at 200 UTF-8 bytes (found by proptest: 120 emoji exceed 255 bytes). The pinned `text_hash` golden value in `text.rs` must only change with a deliberate scheme version bump. `proptest-regressions/` is committed on purpose.
 - 2026-12-07: T1.2 done. `Store` wraps one SQLite connection in a mutex; `with_tx` lets `n2a-jobs` compose multi-step transitions (rusqlite is re-exported). Job/item/build status enums and `JobId`/`BuildId` were added to `n2a-core` (`states.rs`). `jobs.book_id` and `m4b_builds.job_id` now cascade on delete, and `delete_book` refuses while a job is active (architecture §9 updated). Active = queued, running, paused or blocked; resuming a cancelled job while another is active fails with `ActiveJobExists`. Paths must be valid UTF-8 or the store returns `InvalidData`. On Windows `ProjectDirs` yields `%APPDATA%\novel2audiobook\data`. `hash_file` should be called before `store_source_epub` for the duplicate check (LIB-07). No `AppDirs`/migration test touches the real user directory.
 - 2026-12-07: T1.3 done, in `n2a-store` (it owns the filesystem layout and `n2a-jobs` can use it). `init_logging(&LogConfig)` installs the JSON file layer (`app.YYYY-MM-DD.log`, 14 files kept, which equals 14 days of daily logs) and an optional stderr layer; filter comes from `LogConfig.filter`, then `N2A_LOG`, then `info,n2a=debug`. Use `work_span(stage, book, job, section)` for every unit of work. `ConversionLog::open(<book output dir>)` appends to `logs/conversion.log` (rotates at 5 MiB). `Diagnostics::collect` leaves Piper and FFmpeg as `NotChecked` for T4.2/T5.1 to fill; `to_text(home)` redacts the home directory. The 14-file retention is delegated to tracing-appender and is not covered by a test.
+- 2026-12-07: T2.1 done. `Epub::from_bytes/from_path/open` gives an `EpubArchive` (names validated and sizes, ratio and entry count limited at open; reads bounded) plus a `Package` (metadata, manifest with decoded and resolved hrefs, spine, guide, warnings). Any unsafe entry name rejects the whole EPUB; an unsafe or external href in the manifest is rejected or skipped respectively. Lookups fall back to a unique case-insensitive match. `Epub::cover()` tries property, meta, guide, then name heuristic, sniffing bytes (never trusting the media type) and following a cover *page* to its first image; SVG covers are not supported. XML is parsed with roxmltree (DTD allowed, nothing fetched). `Package::title` is `None` when absent, so the importer must fall back to the file name. The `zip_bomb` and `path_traversal` fixtures make the epub tests take about 12 s in debug. `EpubError::code()` maps to the stable codes.

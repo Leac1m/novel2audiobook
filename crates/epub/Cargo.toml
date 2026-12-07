@@ -10,3 +10,11 @@ workspace = true
 
 [dependencies]
 n2a-core = { path = "../core" }
+percent-encoding = "2.3.2"
+roxmltree = "0.21.2"
+thiserror = "2.0.21"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+n2a-testkit = { path = "../testkit" }
+tempfile = "3.27.0"
