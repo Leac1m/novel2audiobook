@@ -127,7 +127,13 @@ fn job_event(j: &Job) -> JobEvent {
 }
 
 impl Engine {
+    /// Recover from an earlier stop, then start the worker. An interrupted job comes back
+    /// Paused and the queue stays paused until the user resumes (ADR-007).
     pub fn start(store: Arc<Store>, env: Arc<dyn Env>, sink: Arc<dyn JobSink>) -> Engine {
+        let report = crate::recover::recover(&store).unwrap_or_else(|e| {
+            tracing::error!("recovery failed: {e}");
+            crate::recover::RecoveryReport::default()
+        });
         let core = Arc::new(Core {
             store,
             env,
@@ -141,6 +147,12 @@ impl Engine {
             }),
             cv: Condvar::new(),
         });
+        if !report.interrupted.is_empty() {
+            let reason =
+                "The app was closed during a conversion. Resume when you are ready.".to_string();
+            core.lock().queue_paused = Some(reason.clone());
+            core.sink.emit(JobEvent::QueuePaused { reason });
+        }
         let c = core.clone();
         let handle = std::thread::Builder::new()
             .name("n2a-worker".into())
@@ -247,6 +259,7 @@ impl Engine {
         let mut g = self.core.lock();
         let mut j = self.load(id)?;
         j.status = job_next(j.status, JobCmd::Resume)?;
+        crate::recover::reconcile(&self.core.store, &j)?;
         j.block_reason = None;
         j.interrupted = false;
         j.finished_at = None;

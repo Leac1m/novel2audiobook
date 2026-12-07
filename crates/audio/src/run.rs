@@ -33,13 +33,26 @@ pub(crate) fn run(mut cmd: Command, cancel: &CancelToken) -> Result<Output> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
-            AudioError::FfmpegMissing
-        } else {
-            AudioError::BadRuntime(format!("FFmpeg could not be started: {e}"))
+    // A freshly written executable can briefly be "text file busy" on Linux while another
+    // thread forks, so that one error is retried.
+    let mut attempt = 0;
+    let mut child = loop {
+        match cmd.spawn() {
+            Ok(c) => break c,
+            Err(e) if e.raw_os_error() == Some(26) && attempt < 10 => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err(AudioError::FfmpegMissing);
+            }
+            Err(e) => {
+                return Err(AudioError::BadRuntime(format!(
+                    "FFmpeg could not be started: {e}"
+                )));
+            }
         }
-    })?;
+    };
     let mut out = child.stdout.take();
     let mut err = child.stderr.take();
     let t_out = std::thread::spawn(move || {

@@ -152,3 +152,41 @@ pub fn render_chapter(
     }
     Ok(result?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disk_full_is_runtime_fatal_but_a_bad_chapter_is_not() {
+        let full = PipelineError::Audio(AudioError::Io {
+            path: "/x".into(),
+            message: "No space left on device (os error 28)".into(),
+        });
+        assert_eq!(full.code(), ErrorCode::DiskFull);
+        assert!(full.is_fatal());
+        let crash = PipelineError::Tts(TtsError::ProcessCrashed {
+            code: Some(134),
+            stderr_tail: "abort".into(),
+        });
+        assert!(!crash.is_fatal() && !crash.is_cancelled());
+        let invalid = PipelineError::Audio(AudioError::ValidationFailed("too short".into()));
+        assert!(!invalid.is_fatal());
+        assert!(PipelineError::Tts(TtsError::Cancelled).is_cancelled());
+    }
+
+    #[test]
+    fn identical_failures_share_a_signature_and_different_ones_do_not() {
+        let a = PipelineError::Tts(TtsError::ProcessCrashed {
+            code: Some(1),
+            stderr_tail: "boom".into(),
+        });
+        let b = PipelineError::Tts(TtsError::ProcessCrashed {
+            code: Some(1),
+            stderr_tail: "boom".into(),
+        });
+        let c = PipelineError::Tts(TtsError::TextEmpty);
+        assert_eq!(a.signature(), b.signature());
+        assert_ne!(a.signature(), c.signature());
+    }
+}
