@@ -37,7 +37,7 @@ the core once its dependencies are done.
 | 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | in-progress |
 | 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | done |
 | 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | done |
-| 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | todo |
+| 6 | T1.2 | Store: dirs, SQLite, migrations, repositories, snapshot | T1.1 | M1 | done |
 | 7 | T1.3 | Logging and diagnostics foundation | T0.1 | M1 | todo |
 | 8 | T2.1 | Safe archive, container, OPF, metadata, cover | T0.4, T1.1 | M2 | todo |
 | 9 | T2.2 | Linearizer (blocks, id map, skip rules) | T2.1 | M2 | todo |
@@ -150,11 +150,11 @@ violations, and none of it does IO.
 
 ### T1.2: Store
 *Refs: architecture §3, §9. PRD LIB-04, SET-01…07.*
-- [ ] App dirs resolution with an override through the env var `N2A_DATA_DIR` (for tests and the CLI).
-- [ ] SQLite open (WAL, foreign keys on), embedded migrations, partial unique index.
-- [ ] Repositories: settings (typed get/set), books, chapter maps and sections, jobs and items, M4B builds.
-- [ ] An `atomic_write(path, bytes)` helper (tmp → fsync → rename) and a `project.json` snapshot writer (`schema_version: 1`).
-- [ ] Book import storage: copy to `projects/<id>/source.epub`, sha256, duplicate lookup.
+- [x] App dirs resolution with an override through the env var `N2A_DATA_DIR` (for tests and the CLI).
+- [x] SQLite open (WAL, foreign keys on), embedded migrations, partial unique index.
+- [x] Repositories: settings (typed get/set), books, chapter maps and sections, jobs and items, M4B builds.
+- [x] An `atomic_write(path, bytes)` helper (tmp → fsync → rename) and a `project.json` snapshot writer (`schema_version: 1`).
+- [x] Book import storage: copy to `projects/<id>/source.epub`, sha256, duplicate lookup.
 
 **Done when:** round-trip tests pass for each repository on a temp dir, and a
 migration test runs every migration from empty.
@@ -468,3 +468,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T0.2 done (`docs/spikes/piper.md`). Only Linux x86_64 was executed; Windows and aarch64 binaries are checksummed but untested (R4). One argument vector works for both Piper dialects. Network to GitHub/PyPI is slow here, so `n2a-fetch` needs resume/stall handling. RTF is about 0.04 for a low voice.
 - 2026-12-07: T0.4 done. `n2a-testkit` has 23 corpus fixtures (17 valid, 6 broken; `corpus()`), `cargo run -p n2a-testkit --bin write-corpus` writes them to `target/fixtures/`. `epubcheck` is not installed here, so validity was checked by an independent zip and XML parse instead. `fake_piper_path()` finds the binary next to the test exe. The zip crate is v9: `ZipFile::name()` and `file_names()` return `Result`, so the importer must handle names it rejects (path traversal) as errors. The `zip_bomb` fixture declares 256 MiB. The testkit crate opts out of the unwrap/expect lints.
 - 2026-12-07: T1.1 done. `n2a-core` has positions, ids (UUIDv7), kinds, chapter numbers, sections, the chapter map with all edit ops, selection ops, `PreparedText` and `text_hash`, naming, and `ErrorCode` with `FailureClass`. Choices to know: `Range` selection replaces the selection; `set_kind` does not touch `selected`; selection edits do not set `user_modified`; `split_at`/`move_boundary` take the new fingerprint and id from the caller because core cannot compute them; a split section's detected title is a placeholder `<title> (part 2)`. Naming now also caps stems at 200 UTF-8 bytes (found by proptest: 120 emoji exceed 255 bytes). The pinned `text_hash` golden value in `text.rs` must only change with a deliberate scheme version bump. `proptest-regressions/` is committed on purpose.
+- 2026-12-07: T1.2 done. `Store` wraps one SQLite connection in a mutex; `with_tx` lets `n2a-jobs` compose multi-step transitions (rusqlite is re-exported). Job/item/build status enums and `JobId`/`BuildId` were added to `n2a-core` (`states.rs`). `jobs.book_id` and `m4b_builds.job_id` now cascade on delete, and `delete_book` refuses while a job is active (architecture §9 updated). Active = queued, running, paused or blocked; resuming a cancelled job while another is active fails with `ActiveJobExists`. Paths must be valid UTF-8 or the store returns `InvalidData`. On Windows `ProjectDirs` yields `%APPDATA%\novel2audiobook\data`. `hash_file` should be called before `store_source_epub` for the duplicate check (LIB-07). No `AppDirs`/migration test touches the real user directory.

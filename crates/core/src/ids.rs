@@ -39,6 +39,8 @@ macro_rules! id_type {
 
 id_type!(SectionId, "Stable identity of a section across edits.");
 id_type!(BookId, "Identity of an imported book.");
+id_type!(JobId, "Identity of a conversion job.");
+id_type!(BuildId, "Identity of an M4B build.");
 
 #[cfg(test)]
 mod tests {

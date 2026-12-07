@@ -587,7 +587,7 @@ sections(id TEXT PK, book_id TEXT REFERENCES books ON DELETE CASCADE, ord INTEGE
       start_spine INTEGER, start_block INTEGER, end_spine INTEGER, end_block INTEGER,
       start_fingerprint TEXT, detected TEXT, title_override TEXT, number_override TEXT,
       kind_override TEXT, selected INTEGER, warnings TEXT)
-jobs(id TEXT PK, book_id TEXT REFERENCES books, status TEXT, queue_pos INTEGER,
+jobs(id TEXT PK, book_id TEXT REFERENCES books ON DELETE CASCADE, status TEXT, queue_pos INTEGER,
       tts_profile TEXT, audio_preset TEXT, output_dir TEXT, block_reason TEXT,
       interrupted INTEGER, created_at INTEGER, started_at INTEGER, finished_at INTEGER)
 job_items(job_id TEXT REFERENCES jobs ON DELETE CASCADE, section_id TEXT, ord INTEGER,
@@ -595,9 +595,10 @@ job_items(job_id TEXT REFERENCES jobs ON DELETE CASCADE, section_id TEXT, ord IN
       aac_path TEXT, mp3_size INTEGER, aac_size INTEGER, duration_ms INTEGER,
       char_count INTEGER, text_hash TEXT, started_at INTEGER, finished_at INTEGER,
       PRIMARY KEY (job_id, section_id))
-m4b_builds(id TEXT PK, job_id TEXT REFERENCES jobs, status TEXT, path TEXT,
+m4b_builds(id TEXT PK, job_id TEXT REFERENCES jobs ON DELETE CASCADE, status TEXT, path TEXT,
       error TEXT, created_at INTEGER, finished_at INTEGER)
--- partial unique index: one active (non-terminal) job per book
+-- partial unique index: one active job per book, where active = queued, running, paused or blocked
+-- (the store refuses to delete a book that has an active job)
 ```
 
 * Migrations are embedded and ordered, and use `PRAGMA user_version`.

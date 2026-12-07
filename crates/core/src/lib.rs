@@ -12,14 +12,16 @@ pub mod number;
 pub mod pos;
 pub mod section;
 pub mod selection;
+pub mod states;
 pub mod text;
 
 pub use chapter_map::{ChapterMap, EditError, OverrideField, ValidationError};
 pub use error::{ErrorCode, FailureClass};
-pub use ids::{BookId, SectionId};
+pub use ids::{BookId, BuildId, JobId, SectionId};
 pub use kind::SectionKind;
 pub use number::ChapterNumber;
 pub use pos::{ContentPos, ContentRange};
 pub use section::{Confidence, Detected, Evidence, Overrides, Section, SectionWarning};
 pub use selection::{SelectionOp, SelectionSummary};
+pub use states::{BuildStatus, ItemStatus, JobStatus};
 pub use text::{PreparedText, TextItem, TextWarning, text_hash};
