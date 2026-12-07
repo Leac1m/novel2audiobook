@@ -2554,8 +2554,12 @@ dependencies = [
  "n2a-store",
  "n2a-testkit",
  "n2a-tts",
+ "serde",
+ "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]

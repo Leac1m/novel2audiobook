@@ -15,7 +15,12 @@ n2a-tts = { path = "../tts" }
 n2a-epub = { path = "../epub" }
 n2a-core = { path = "../core" }
 thiserror = "2.0.21"
+sha2 = "0.11.3"
+serde = "1.0.229"
+serde_json = "1.0.157"
+tracing = "0.1.44"
 
 [dev-dependencies]
 n2a-testkit = { path = "../testkit" }
+serde_json = "1.0.157"
 tempfile = "3.27.0"
