@@ -20,12 +20,12 @@ BAD = re.compile(r"\bA?GPL\b|^$")
 
 def rust():
     out = subprocess.run(
-        ["cargo", "tree", "--workspace", "-e", "normal", "--prefix", "none", "--format", "{p}|{l}"],
+        ["cargo", "tree", "--color", "never", "--workspace", "-e", "normal", "--prefix", "none", "--format", "{p}|{l}"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout
     rows = {}
     for line in out.splitlines():
-        line = line.replace(" (*)", "")
+        line = re.sub(r"\x1b\[[0-9;]*m", "", line).replace(" (*)", "")
         if "|" not in line:
             continue
         pkg, lic = line.split("|", 1)
