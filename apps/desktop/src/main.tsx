@@ -3,6 +3,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles/tokens.css'
+import { applyTheme } from './lib/theme'
+import { useTheme } from './lib/theme'
+
+applyTheme(useTheme.getState().choice)
 
 const queryClient = new QueryClient()
 

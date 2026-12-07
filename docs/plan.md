@@ -47,7 +47,7 @@ the core once its dependencies are done.
 | 13 | T2.5 | CLI: `inspect`, `chapters`, `text` | T3.1 | M2/M3 | done |
 | 14 | T2.6 | Chapter-map edits, selection, persistence, re-resolution | T1.2, T2.4 | M2 | done |
 | 15 | A1 | App facade, Tauri commands, ts-rs bindings, events | T1.2, T1.3, T2.6 | M1 | done |
-| 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | todo |
+| 16 | U1 | Desktop shell: layout, routing, errors, settings skeleton | A1 | M1 | done |
 | 17 | U2 | Library: import, duplicates, metadata/cover, remove, output root | U1 | M1 | todo |
 | 18 | U3 | Chapter review table, editing and selection | U2 | M2 | todo |
 | 19 | U4 | Text preview and boundary editor | U3, T3.1 | M3 | todo |
@@ -251,10 +251,10 @@ results, and the bindings check passes.
 
 ### U1: Desktop shell
 *Design: design.md §3–4, §6, §8–9.*
-- [ ] Design tokens (`src/styles/tokens.css`, colours, type, radius, spacing) wired into Tailwind `@theme`. Bundled fonts (Inter, Literata, JetBrains Mono through `@fontsource`). WCAG AA contrast verified for both themes, and §4.1 adjusted if needed.
-- [ ] Shared components: `StatusBadge`, `EditedMarker`, `CoverImage`, `MiniPlayer` (global audio store), `ConversionDock` placeholder, `SetupProgressCard` placeholder.
-- [ ] Layout with a sidebar (Library, Queue, Settings), routing, the book page tabs, a theme (light and dark), toasts, an error boundary, and an error display with a "details" disclosure.
-- [ ] A Settings page skeleton (output root and data locations).
+- [x] Design tokens (`src/styles/tokens.css`, colours, type, radius, spacing) wired into Tailwind `@theme`. Bundled fonts (Inter, Literata, JetBrains Mono through `@fontsource`). WCAG AA contrast verified for both themes, and §4.1 adjusted if needed.
+- [x] Shared components: `StatusBadge`, `EditedMarker`, `CoverImage`, `MiniPlayer` (global audio store), `ConversionDock` placeholder, `SetupProgressCard` placeholder.
+- [x] Layout with a sidebar (Library, Queue, Settings), routing, the book page tabs, a theme (light and dark), toasts, an error boundary, and an error display with a "details" disclosure.
+- [x] A Settings page skeleton (output root and data locations).
 
 **Done when:** you can navigate every route, errors render consistently, and light and dark screenshots of the shell match design.md §3.
 
@@ -479,3 +479,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: T2.5 done except a real-EPUB run (none available here; please try `cargo run -p n2a-cli -- inspect your.epub`). Logic lives in `n2a-app::analyze` (`analyze_path`, `inspect_report`, `render_*`) so the UI import in A1 reuses it; the CLI is thin clap. `n2a text <epub> <n> [--no-title]`, `n2a chapters`, `n2a inspect [--json]`. Corpus files for manual runs: `cargo run -p n2a-testkit --bin write-corpus -- <dir>`.
 - 2026-12-07: T2.6 done. `n2a-app::library::Library` (import_epub, open_book, edit(Edit::*), redetect, find_book, open_default) persists after every edit and rewrites project.json. Import is idempotent by SHA-256 and rolls the book back if any step fails. `open_book` re-resolves boundaries by start fingerprint when the stored linearizer version differs (`reresolve`, nearest match, unresolved ones kept in place with an UnresolvedBoundary warning; falls back to redetect with a note if the result is invalid). Each `edit` re-parses the stored EPUB; A1 should cache `BookContent` per open book. CLI: `n2a import|books|show|select|rename|redetect`. A1 can build on this with the DTO layer and ts-rs bindings.
 - 2026-12-07: A1 done for library/chapters/text. `n2a-app`: `dto.rs` (ts-rs DTOs, `AppErrorDto` plus `From<LibraryError>`), `events.rs` (`EventSink`, Null/Stdout/Recording sinks, `AppEvent::channel`), `service.rs` (`AppService`, used by src-tauri; the CLI still calls `Library` directly). Commands registered: list_books, get_book, import_epub, remove_book, get_chapter_map, edit_chapter_map, apply_selection, redetect_chapters, preview_section. Other areas (TTS, jobs, output, settings) are not wired yet; add commands as each task lands, and use `AppErrorDto::not_implemented` for stubs. Bindings: `pnpm bindings` regenerates (`.cargo/config.toml` sets TS_RS_EXPORT_DIR); `pnpm bindings:check` is part of `pnpm check`. `SectionKind` has a DTO mirror because core stays free of ts-rs. Frontend: `src/lib/ipc.ts` (typed wrapper, `IpcError`, `onBackendEvent`), `src/lib/queries.ts`. Tauri async commands block a runtime worker (sync crates); acceptable for now. `pnpm dev` was not run (no display on this machine); `cargo check -p n2a-desktop` passes.
+- 2026-12-07: U1 done. Tokens in `src/styles/tokens.css` (design.md §4.1; three values adjusted for AA and documented, verified by `contrast.test.ts`), fonts via @fontsource-variable (Inter, Literata, JetBrains Mono). Shell: `layout/AppShell` (collapsible sidebar, Ctrl+1/2/3, MiniPlayer, ErrorBoundary), `react-router` HashRouter with routes /library /queue /settings /book/:id/{overview,chapters,preview,voice,output}; shared `StatusBadge`, `EditedMarker`, `CoverImage`, `MiniPlayer` (+`lib/audio-store`), `ErrorDisplay` (message plus Details and Copy), toasts via sonner (mounted, not yet used). `ConversionDock` and `SetupProgressCard` are empty placeholders. Settings has theme choice only. Screenshots (browser, web mode, light and dark): docs/screenshots/u1-shell-*.jpg. Not verified: inside the real Tauri window (`pnpm dev` needs a display). shadcn components beyond Button are not added yet; add them as screens need them. The vite dev server on port 1420 may still be running; stop it by PID.

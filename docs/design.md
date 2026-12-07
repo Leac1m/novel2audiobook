@@ -97,8 +97,9 @@ which this app is not.
 ### 4.1 Colour tokens
 
 These are CSS variables in OKLCH, mapped onto shadcn's token names.
-**Contrast must be verified (WCAG AA: 4.5:1 for text, 3:1 for UI) in U1, and
-values adjusted if needed.**
+**Contrast is verified by `src/styles/contrast.test.ts` (WCAG AA: 4.5:1 for text,
+3:1 for UI). U1 darkened the light `--success` and `--warning` and lightened the dark
+`--muted-foreground` so every text pair passes; change a token only together with that test.**
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -107,10 +108,10 @@ values adjusted if needed.**
 | `--muted` | `oklch(0.96 0.006 85)` | `oklch(0.25 0.006 60)` | table header, hover, wells |
 | `--border` | `oklch(0.90 0.008 85)` | `oklch(0.31 0.008 60)` | hairlines |
 | `--foreground` | `oklch(0.22 0.01 60)` | `oklch(0.93 0.008 85)` | body text |
-| `--muted-foreground` | `oklch(0.50 0.01 60)` | `oklch(0.68 0.01 85)` | secondary text |
+| `--muted-foreground` | `oklch(0.50 0.01 60)` | `oklch(0.70 0.01 85)` | secondary text |
 | `--primary` (ink) | `oklch(0.45 0.13 262)` | `oklch(0.72 0.12 262)` | primary buttons, selection, focus ring, **running** state |
-| `--success` | `oklch(0.55 0.13 150)` | `oklch(0.72 0.14 150)` | completed |
-| `--warning` | `oklch(0.70 0.15 70)` | `oklch(0.80 0.14 75)` | stale, warnings, interrupted |
+| `--success` | `oklch(0.45 0.13 150)` | `oklch(0.72 0.14 150)` | completed |
+| `--warning` | `oklch(0.50 0.13 70)` | `oklch(0.80 0.14 75)` | stale, warnings, interrupted |
 | `--destructive` | `oklch(0.55 0.19 27)` | `oklch(0.68 0.18 27)` | failed, destructive actions |
 | `--selection` | `oklch(0.45 0.13 262 / 0.08)` | `oklch(0.72 0.12 262 / 0.14)` | selected table rows |
 
