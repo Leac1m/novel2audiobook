@@ -1,5 +1,7 @@
 // TanStack Query hooks: server state lives here, UI-only state lives in Zustand.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ChapterEditDto } from '../bindings/ChapterEditDto'
+import type { SelectionOpDto } from '../bindings/SelectionOpDto'
 import { ipc } from './ipc'
 
 export const queryKeys = {
@@ -57,5 +59,30 @@ export function useSetBookOutputRoot() {
       void qc.invalidateQueries({ queryKey: ['book', id] })
       void qc.invalidateQueries({ queryKey: queryKeys.books })
     },
+  })
+}
+
+/** Chapter-map edits return the new map, which replaces the cached one. */
+export function useEditChapters(bookId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (edit: ChapterEditDto) => ipc.editChapterMap(bookId, edit),
+    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
+  })
+}
+
+export function useSelectChapters(bookId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (op: SelectionOpDto) => ipc.applySelection(bookId, op),
+    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
+  })
+}
+
+export function useRedetect(bookId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => ipc.redetectChapters(bookId),
+    onSuccess: (map) => qc.setQueryData(queryKeys.chapterMap(bookId), map),
   })
 }

@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import { BookPage, TabPlaceholder, BOOK_TABS } from './features/book/BookPage'
+import { ChaptersTab } from './features/chapters/ChaptersTab'
 import { LibraryPage } from './features/library/LibraryPage'
 import { QueuePage } from './features/queue/QueuePage'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -17,7 +18,11 @@ export function AppRoutes() {
         <Route path="book/:id" element={<BookPage />}>
           <Route index element={<Navigate to="overview" replace />} />
           {BOOK_TABS.map((t) => (
-            <Route key={t} path={t} element={<TabPlaceholder name={t} />} />
+            <Route
+              key={t}
+              path={t}
+              element={t === 'chapters' ? <ChaptersTab /> : <TabPlaceholder name={t} />}
+            />
           ))}
         </Route>
         <Route path="*" element={<Navigate to="/library" replace />} />

@@ -152,7 +152,13 @@ impl AppService {
             .library
             .open_book(id)
             .map_err(|e| AppErrorDto::from(e).with_book(id))?;
-        Ok(chapter_map_dto(&o.map, o.notes))
+        let mut dto = chapter_map_dto(&o.map, o.notes);
+        for s in &mut dto.sections {
+            if let Ok(sid) = parse_section(&s.id) {
+                s.chars = crate::convert::section_chars(&o.content, &o.map, sid, false) as u32;
+            }
+        }
+        Ok(dto)
     }
 
     pub fn edit_chapter_map(&self, book_id: &str, edit: ChapterEditDto) -> Res<ChapterMapDto> {
@@ -193,7 +199,8 @@ impl AppService {
         self.sink.emit(AppEvent::ChaptersChanged {
             book_id: id.to_string(),
         });
-        Ok(chapter_map_dto(&map, vec![]))
+        let _ = map;
+        self.get_chapter_map(book_id)
     }
 
     pub fn apply_selection(&self, book_id: &str, op: SelectionOpDto) -> Res<ChapterMapDto> {
@@ -205,7 +212,8 @@ impl AppService {
         self.sink.emit(AppEvent::ChaptersChanged {
             book_id: id.to_string(),
         });
-        Ok(chapter_map_dto(&map, vec![]))
+        let _ = map;
+        self.get_chapter_map(book_id)
     }
 
     /// Discards the user's edits and selection; the UI must have asked for confirmation.
@@ -218,7 +226,8 @@ impl AppService {
         self.sink.emit(AppEvent::ChaptersChanged {
             book_id: id.to_string(),
         });
-        Ok(chapter_map_dto(&map, vec![]))
+        let _ = map;
+        self.get_chapter_map(book_id)
     }
 
     /// The text a section will be read as: the same code path the TTS engine uses.

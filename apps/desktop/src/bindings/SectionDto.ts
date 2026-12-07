@@ -7,4 +7,8 @@ export type SectionDto = { id: string, order: number, start: PosDto, end: PosDto
 /**
  * Effective values (an edit wins over detection).
  */
-title: string, number: string | null, kind: SectionKindDto, kind_label: string, selected: boolean, edited: boolean, detected_title: string, confidence: string, evidence: Array<string>, warnings: Array<WarningDto>, };
+title: string, number: string | null, kind: SectionKindDto, kind_label: string, selected: boolean, edited: boolean, detected_title: string, confidence: string, evidence: Array<string>, warnings: Array<WarningDto>, 
+/**
+ * Characters of text the engine would speak (without the spoken title).
+ */
+chars: number, };

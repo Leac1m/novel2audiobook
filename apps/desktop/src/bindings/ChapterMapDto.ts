@@ -9,4 +9,8 @@ selection_summary: string,
 /**
  * Plain-language notes, such as boundaries that had to be re-found.
  */
-notes: Array<string>, };
+notes: Array<string>, 
+/**
+ * False when the output order differs from the order in the book.
+ */
+reading_order: boolean, };

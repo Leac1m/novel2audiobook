@@ -204,6 +204,8 @@ pub struct SectionDto {
     pub confidence: String,
     pub evidence: Vec<String>,
     pub warnings: Vec<WarningDto>,
+    /// Characters of text the engine would speak (without the spoken title).
+    pub chars: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -218,6 +220,8 @@ pub struct ChapterMapDto {
     pub selection_summary: String,
     /// Plain-language notes, such as boundaries that had to be re-found.
     pub notes: Vec<String>,
+    /// False when the output order differs from the order in the book.
+    pub reading_order: bool,
 }
 
 pub fn warning_dto(w: &SectionWarning) -> WarningDto {
@@ -297,6 +301,7 @@ pub fn section_dto(s: &Section) -> SectionDto {
             .map(|e| format!("{e:?}"))
             .collect(),
         warnings: s.warnings.iter().map(warning_dto).collect(),
+        chars: 0,
     }
 }
 
@@ -309,6 +314,14 @@ pub fn chapter_map_dto(m: &ChapterMap, notes: Vec<String>) -> ChapterMapDto {
         user_modified: m.user_modified,
         selection_summary: m.selection_summary().to_string(),
         notes,
+        reading_order: {
+            let mut by_pos: Vec<_> = m.sections.iter().collect();
+            by_pos.sort_by_key(|s| (s.range.start.spine_index, s.range.start.block_index));
+            by_pos
+                .iter()
+                .map(|s| s.id)
+                .eq(m.in_output_order().iter().map(|s| s.id))
+        },
     }
 }
 
