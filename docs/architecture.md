@@ -383,11 +383,22 @@ this split (§8.4).
   at the model's `audio.sample_rate` (taken from `model.onnx.json`). On
   Windows, use `CREATE_NO_WINDOW`. Capture the last 8 KiB of stderr for errors.
   Cancelling kills the child process.
-* **CLI dialects:** `Legacy` (rhasspy 2023.11.x) and `Modern` (`piper1-gpl`
-  `piper` CLI). Detect the dialect by parsing `--help` once per executable and
-  caching the result. Each dialect maps abstract settings to its own flag
-  names. **T0.2 confirms the exact flags for both. Record them in
-  `docs/spikes/piper.md` and update this section.**
+* **CLI dialects:** `Legacy` (rhasspy 2023.11.x) and `Modern` (`piper1-gpl`,
+  `python -m piper` or a launcher). Confirmed in T0.2 (`docs/spikes/piper.md`):
+  the modern CLI accepts the legacy underscore flag spellings, so one argument
+  vector (`-m`, `--output_raw`, `--length_scale`, `--sentence_silence`, `-s`)
+  works for both. Detect the dialect by running `--help` once per executable
+  (cache by path and mtime): modern if it lists `--volume`, legacy otherwise.
+  The dialect only affects `-q` (undocumented on modern), error parsing, and the exit
+  status: a legacy abort exits 134 (SIGABRT) with a C++ message, a modern
+  failure exits 1 with a Python traceback. Treat any nonzero exit as a crash
+  and check that the model files exist and parse **before** spawning, so
+  `VoiceMissing` and `VoiceIncompatible` do not depend on parsing stderr.
+  No environment variables or working directory are needed: the legacy binary
+  finds its libraries and `espeak-ng-data/` relative to itself.
+* **Silence:** a blank stdin line adds only a short, version-dependent pause
+  (about 0.1 to 0.4 s). Scene breaks and pauses are inserted as explicit
+  silence in the PCM stream, not via blank lines.
 * **Capabilities for Piper:** Speed (0.5–2.0), Volume (−12 to +12 dB, applied
   in the audio pipeline, so the same for any engine), SentencePause, and
   Speaker (multi-speaker models only). **Pitch is not offered** because Piper

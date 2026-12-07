@@ -33,7 +33,7 @@ the core once its dependencies are done.
 | # | ID | Task | Depends on | Milestone | Status |
 |---|----|------|------------|-----------|--------|
 | 1 | T0.1 | Repository scaffold and CI | none | M0 | done |
-| 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | todo |
+| 2 | T0.2 | Spike: Piper (legacy + modern CLI) | T0.1 | M0 | done |
 | 3 | T0.3 | Spike: FFmpeg encode and M4B chapters | T0.1 | M0 | todo |
 | 4 | T0.4 | Testkit: EpubBuilder, fake-piper, corpus | T0.1 | M0 | todo |
 | 5 | T1.1 | Core domain types and pure operations | T0.1 | M1 | todo |
@@ -97,15 +97,15 @@ locally, and the CI workflow is valid YAML that runs the same steps.
 
 ### T0.2: Spike: Piper
 *Refs: architecture §6.2–6.4, ADR-002. Output: `docs/spikes/piper.md` and a pinned manifest in `n2a-tts`.*
-- [ ] Download the legacy `2023.11.14-2` assets for linux x86_64, linux aarch64 and windows amd64. Record URLs, sizes and SHA-256 in `crates/tts/src/managed/manifest.rs`.
-- [ ] On Linux, confirm the following, and document the exact flags for each:
+- [x] Download the legacy `2023.11.14-2` assets for linux x86_64, linux aarch64 and windows amd64. Record URLs, sizes and SHA-256 in `crates/tts/src/managed/manifest.rs`.
+- [x] On Linux, confirm the following, and document the exact flags for each:
   - running from the extracted directory (do we need `LD_LIBRARY_PATH` or `espeak-ng-data` paths?);
   - `--output-raw` on stdout, stdin line handling, `--length_scale`, `--sentence_silence`, `--speaker`;
   - the exit code and stderr when a model is missing or corrupt.
-- [ ] Install `piper-tts` (modern) in a throwaway venv under the scratchpad (`python3 -m venv`). Document its CLI flags and differences (raw output? stdin?), and decide how `Modern` dialect detection works from `--help`.
-- [ ] Download one small voice (for example `en_US-lessac-low`) and record the `voices.json` URL, its schema and the per-voice file layout. Check whether the `piper-samples` preview URLs follow a stable pattern.
-- [ ] Measure the real-time factor for a medium voice on this machine, to feed the ETA defaults.
-- [ ] Record any architecture §6 changes in the spike doc **and** update `architecture.md`.
+- [x] Install `piper-tts` (modern) in a throwaway venv under the scratchpad (`python3 -m venv`). Document its CLI flags and differences (raw output? stdin?), and decide how `Modern` dialect detection works from `--help`.
+- [x] Download one small voice (for example `en_US-lessac-low`) and record the `voices.json` URL, its schema and the per-voice file layout. Check whether the `piper-samples` preview URLs follow a stable pattern.
+- [x] Measure the real-time factor for a medium voice on this machine, to feed the ETA defaults.
+- [x] Record any architecture §6 changes in the spike doc **and** update `architecture.md`.
 
 **Done when:** the spike doc answers every question above, the manifest is
 committed, and the architecture reflects the findings.
@@ -465,3 +465,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: Design direction "The Bindery" added (`design.md`, ADR-023). U-tasks cite their design sections.
 - 2026-12-07: Planning finished. Stack and managed Piper source confirmed by the user (ADR-001, ADR-002). Start with T0.1.
 - 2026-12-07: T0.1 done. `pnpm dev` runs `tauri dev` (root script); `pnpm web` runs Vite alone. TypeScript is pinned to ~6 because typescript-eslint does not support TS 7. shadcn is initialised (`components.json`, `button` added; tokens live in `src/styles/tokens.css`, a stub until U1). The app icon is a placeholder. First cold `cargo check` takes ~7 min (Tauri deps). `pnpm bindings` is a placeholder until ts-rs DTOs exist (A1). CI workflow untested until pushed.
+- 2026-12-07: T0.2 done (`docs/spikes/piper.md`). Only Linux x86_64 was executed; Windows and aarch64 binaries are checksummed but untested (R4). One argument vector works for both Piper dialects. Network to GitHub/PyPI is slow here, so `n2a-fetch` needs resume/stall handling. RTF is about 0.04 for a low voice.
