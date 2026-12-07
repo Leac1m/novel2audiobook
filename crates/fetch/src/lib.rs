@@ -4,7 +4,9 @@
 mod download;
 mod extract;
 
-pub use download::{CancelToken, Checksums, DownloadOptions, Progress, download};
+pub use download::{
+    CancelToken, Checksums, DownloadOptions, Fetched, Progress, download, get_if_changed,
+};
 pub use extract::{ExtractLimits, extract_tar_gz, extract_zip};
 
 use std::path::PathBuf;

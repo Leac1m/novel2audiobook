@@ -17,6 +17,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
 flate2 = "1.1.11"
+md-5 = "0.11.0"
 n2a-testkit = { path = "../testkit" }
 sha2 = "0.11.3"
 tar = "0.4.46"

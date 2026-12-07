@@ -2567,6 +2567,7 @@ name = "n2a-tts"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "md-5",
  "n2a-core",
  "n2a-fetch",
  "n2a-testkit",

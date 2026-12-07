@@ -53,7 +53,7 @@ the core once its dependencies are done.
 | 19 | U4 | Text preview and boundary editor | U3, T3.1 | M3 | todo |
 | 20 | T4.1 | TTS trait and Piper adapter | T0.2, T0.4, T1.1 | M4 | done (real-Piper test needs a human run) |
 | 21 | T4.2 | Piper runtime: managed install and custom mode | T4.1 | M4 | done |
-| 22 | T4.3 | Voice catalog and voice manager | T4.1 | M4 | todo |
+| 22 | T4.3 | Voice catalog and voice manager | T4.1 | M4 | done |
 | 23 | T5.1 | Audio: FFmpeg locate/managed, WAV, encode, validate, atomic promote | T0.3, T4.1 | M5 | todo |
 | 24 | T5.2 | Test/sample generation and CLI `voices`/`synth` | T4.2, T4.3, T5.1 | M4 | todo |
 | 25 | U5 | Voice studio UI | T5.2, U4 | M4 | todo |
@@ -357,10 +357,10 @@ download is rejected with a clear error.
 
 ### T4.3: Voice catalog and manager
 *Refs: architecture §6.4, ADR-018. PRD TTS-07…10.*
-- [ ] Bundled `voices.json` snapshot plus ETag refresh and cache.
-- [ ] Search and filters.
-- [ ] Install (size and MD5 verified) and remove (managed only).
-- [ ] External voice scan and compatibility check.
+- [x] Bundled `voices.json` snapshot plus ETag refresh and cache.
+- [x] Search and filters.
+- [x] Install (size and MD5 verified) and remove (managed only).
+- [x] External voice scan and compatibility check.
 
 **Done when:** a voice can be installed, used by the adapter and removed, and
 the external voice directory is detected.
@@ -483,3 +483,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: U2 done (code and tests; not exercised in a real Tauri window). Import via the file dialog and drag-and-drop (`useImport`, Tauri webview drop events), duplicate prompt (Open existing / Import as copy via `allow_duplicate`), removal with confirmation, default output folder in Settings and a per-book folder on the book's Output tab (`output_root` is now in `BookDto`). Deviation: the delete-outputs checkbox is not offered yet because no output files exist before T5; the dialog says saved audio is kept. Add the option when outputs are written (T5.5/U7). The library status line is a static 'Not started' until jobs exist. Cover images use `convertFileSrc`; the asset protocol is enabled in tauri.conf.json with scope `$DATA/novel2audiobook/**` (unverified in a real window; if covers do not show, check the scope and CSP). When N2A_DATA_DIR points elsewhere covers will not load.
 - 2026-12-07: T4.1 done except the real-Piper run. `n2a-tts` has `engine.rs` (TtsEngine, SpeechSettings, Capabilities with no Pitch, PcmSink, CancelToken, TtsError with `is_fatal()` and stable `code()`), `model.rs` (config parsing, files checked before spawning) and `piper.rs` (dialect from `--help` cached per engine, one arg vector for both dialects, `-q` only on legacy, stdin writer thread, stderr tail 8 KiB, cancel watcher kills the child within ~25 ms, CREATE_NO_WINDOW). Scene breaks and title pauses are explicit zero PCM, not blank lines. Each run of paragraphs is one process; a scene break starts a new process (spawn cost per scene). 25 tests against fake-piper cover success, [[FAIL]], [[CRASH]], cancel during [[SLOW]], missing voice/runtime and bad config. To run the real test: `N2A_PIPER=<piper exe> N2A_VOICE=<x.onnx> cargo test -p n2a-tts -- --ignored` (the auto-mode classifier refused to run the downloaded binary here). Dialect cache is per engine instance, not per path+mtime as architecture §6.2 suggests; fine because an engine is rebuilt when the runtime changes.
 - 2026-12-07: T4.2 done (tested against a local HTTP server and a shell-script fake; the real GitHub download was not run here). `n2a-fetch` now has `download` (https only, loopback http for tests; `.part` then rename; size, SHA-256 and MD5 checks; progress; cancel; ureq 3 with rustls), `extract_tar_gz`/`extract_zip` (rejects `..`, absolute, `\\`, `:` names, escaping symlinks, zip symlinks, oversize and too-many-entries; symlinks created after files). `CancelToken` lives in n2a-fetch and is re-exported by n2a-tts. `tts::managed::install` stages into `runtimes/piper/<version>.part`, smoke-tests `--help`, then renames; `status`, `uninstall`, `validate_custom` (needs `--model` in help, runnable bit), `diagnose_runtime`. TtsError gained Download, Checksum, RuntimeUnusable (fatal). The CLI entry points for runtime install/check come with T5.2 (`n2a voices`/`synth`), which needs `AppDirs` wiring in n2a-app. The `Source` for the real assets is `Source::from(&asset_for(os, arch))`; linux arm64 and windows binaries are untested.
+- 2026-12-07: T4.3 done (backend; UI is U5). `tts::catalog`: bundled `crates/tts/data/voices.json` (190 voices, snapshot of 2026-12-07), `Catalog::load(cache_dir)` falls back to the snapshot, `refresh` uses ETag and validates before replacing the cache, `search(Query)` over name/key/language with family, quality and multi-speaker filters, `model_card_url`. `tts::voices`: `install_voice` (size and MD5 per file, aggregate progress, staging `<key>.part`, config parsed before the folder appears), `remove_voice` (key must be a safe name, managed folder only), `scan_voices`/`all_voices` for custom folders (depth 3, no symlink following, incompatibles flagged with a reason). Voice files are stored flat in `voices/<key>/` with MODEL_CARD kept for the licence. The installed-voice-through-the-adapter test uses fake-piper. Real HuggingFace downloads were not exercised. `n2a-fetch` gained `get_if_changed`. Voice and runtime settings (custom exe, custom voice dirs) still need persistence keys and an app-layer service; that comes with T5.2/U5.

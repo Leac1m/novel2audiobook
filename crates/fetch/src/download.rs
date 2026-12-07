@@ -60,6 +60,63 @@ fn url_allowed(url: &str, allow_loopback_http: bool) -> bool {
             })
 }
 
+/// The result of a conditional GET.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fetched {
+    NotModified,
+    Body {
+        bytes: Vec<u8>,
+        etag: Option<String>,
+    },
+}
+
+/// GET a small document, sending `If-None-Match` when an ETag is known. `max_bytes` caps
+/// the body.
+pub fn get_if_changed(
+    url: &str,
+    etag: Option<&str>,
+    max_bytes: u64,
+    allow_loopback_http: bool,
+) -> Result<Fetched> {
+    if !url_allowed(url, allow_loopback_http) {
+        return Err(FetchError::InsecureUrl(url.to_string()));
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .timeout_global(Some(std::time::Duration::from_secs(60)))
+        .build()
+        .into();
+    let mut req = agent.get(url);
+    if let Some(e) = etag {
+        req = req.header("If-None-Match", e);
+    }
+    let resp = req.call().map_err(|e| FetchError::Network(e.to_string()))?;
+    match resp.status().as_u16() {
+        304 => Ok(Fetched::NotModified),
+        200 => {
+            let new_etag = resp
+                .headers()
+                .get("etag")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let mut bytes = Vec::new();
+            resp.into_body()
+                .into_reader()
+                .take(max_bytes + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|e| FetchError::Network(e.to_string()))?;
+            if bytes.len() as u64 > max_bytes {
+                return Err(FetchError::TooLarge(bytes.len() as u64));
+            }
+            Ok(Fetched::Body {
+                bytes,
+                etag: new_etag,
+            })
+        }
+        other => Err(FetchError::Status(other)),
+    }
+}
+
 fn part_path(dest: &Path) -> PathBuf {
     let mut s = dest.as_os_str().to_owned();
     s.push(".part");
@@ -399,6 +456,50 @@ mod tests {
         .expect_err("cancelled");
         assert!(matches!(err, FetchError::Cancelled), "{err:?}");
         assert!(!dest.exists() && !part_path(&dest).exists());
+    }
+
+    #[test]
+    fn conditional_get_returns_body_with_etag_or_not_modified() {
+        let l = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = l.local_addr().expect("addr").port();
+        std::thread::spawn(move || {
+            for _ in 0..2 {
+                let Ok((mut s, _)) = l.accept() else { return };
+                let mut r = BufReader::new(s.try_clone().expect("clone"));
+                let (mut line, mut inm) = (String::new(), false);
+                while r.read_line(&mut line).map(|n| n > 2).unwrap_or(false) {
+                    inm |= line
+                        .to_ascii_lowercase()
+                        .starts_with("if-none-match: \"v1\"");
+                    line.clear();
+                }
+                let _ = if inm {
+                    write!(s, "HTTP/1.1 304 Not Modified\r\nConnection: close\r\n\r\n")
+                } else {
+                    write!(
+                        s,
+                        "HTTP/1.1 200 OK\r\nETag: \"v1\"\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi"
+                    )
+                };
+            }
+        });
+        let url = format!("http://127.0.0.1:{port}/voices.json");
+        let first = get_if_changed(&url, None, 100, true).expect("first");
+        assert_eq!(
+            first,
+            Fetched::Body {
+                bytes: b"hi".to_vec(),
+                etag: Some("\"v1\"".into())
+            }
+        );
+        assert_eq!(
+            get_if_changed(&url, Some("\"v1\""), 100, true).expect("second"),
+            Fetched::NotModified
+        );
+        assert!(matches!(
+            get_if_changed(&url, None, 100, false),
+            Err(FetchError::InsecureUrl(_))
+        ));
     }
 
     #[test]
