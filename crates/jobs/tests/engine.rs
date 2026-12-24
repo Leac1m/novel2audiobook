@@ -467,7 +467,10 @@ fn a_three_thousand_section_book_converts_in_order_with_bounded_events() {
     let (m, _, _) = map(&r.world, &refs, &sel);
     let t = Instant::now();
     let j = enqueue(&r, &m);
-    wait("3000 chapters", || status(&r, &j) == JobStatus::Completed);
+    // The same limit as the final assertion: slow CI runners need more than `wait` allows.
+    wait_up_to(Duration::from_secs(60), "3000 chapters", || {
+        status(&r, &j) == JobStatus::Completed
+    });
     let items = r.engine.items(j.id).expect("items");
     assert_eq!(items.len(), 3000);
     assert!(items.iter().all(|i| i.status == ItemStatus::Completed));

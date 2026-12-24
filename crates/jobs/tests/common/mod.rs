@@ -250,13 +250,14 @@ pub fn enqueue(r: &Rig, map: &ChapterMap) -> Job {
         .expect("enqueue")
 }
 
-pub fn wait(what: &str, mut cond: impl FnMut() -> bool) {
+pub fn wait(what: &str, cond: impl FnMut() -> bool) {
+    wait_up_to(Duration::from_secs(15), what, cond);
+}
+
+pub fn wait_up_to(limit: Duration, what: &str, mut cond: impl FnMut() -> bool) {
     let t = Instant::now();
     while !cond() {
-        assert!(
-            t.elapsed() < Duration::from_secs(15),
-            "timed out waiting for {what}"
-        );
+        assert!(t.elapsed() < limit, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(10));
     }
 }
