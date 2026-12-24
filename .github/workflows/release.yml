@@ -1,17 +1,27 @@
 name: release
 
-# Builds installers when a version tag is pushed (for example v0.1.0) and attaches them to a
-# draft GitHub release. Nothing is published until you publish the draft yourself.
+# Builds signed installers when a version tag is pushed (for example v0.2.0) and puts them in a
+# draft GitHub release with latest.json. Nothing reaches users until you publish the draft: that
+# is the moment installed apps start offering the update. See docs/releasing.md.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag, the version and the changelog agree
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python3 scripts/release-manifest.py check "$GITHUB_REF_NAME"
+
   bundle:
+    needs: check
     strategy:
       fail-fast: false
       matrix:
@@ -37,23 +47,50 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
-      - name: Build the installers
-        run: pnpm --filter @n2a/desktop tauri build --bundles ${{ matrix.bundles }}
-      - name: Attach to the draft release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Build and sign the installers
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: pnpm --filter @n2a/desktop tauri build --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/appimage/*.AppImage.sig
+            target/release/bundle/deb/*.deb
+            target/release/bundle/deb/*.deb.sig
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/nsis/*-setup.exe.sig
+
+  # Runs only when every platform built, so a release never misses an installer.
+  draft:
+    needs: bundle
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+      - name: Collect the installers and write latest.json
+        run: |
+          mkdir release
+          find installers -type f -exec mv -t release {} +
+          python3 scripts/release-manifest.py write "$GITHUB_REF_NAME" release
+      - name: Create the draft release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # Pre-releases (v0.3.0-beta.1) are never offered to installed apps.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body_path: release/notes.md
           files: |
-            target/release/bundle/appimage/*.AppImage
-            target/release/bundle/deb/*.deb
-            target/release/bundle/nsis/*-setup.exe
-      - name: Keep the installers from manual runs
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: installers-${{ matrix.os }}
-          path: |
-            target/release/bundle/appimage/*.AppImage
-            target/release/bundle/deb/*.deb
-            target/release/bundle/nsis/*-setup.exe
+            release/*.AppImage
+            release/*.deb
+            release/*-setup.exe
+            release/*.sig
+            release/latest.json

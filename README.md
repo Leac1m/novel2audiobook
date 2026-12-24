@@ -18,6 +18,8 @@ and a chaptered M4B.
 | [`docs/plan.md`](docs/plan.md) | Task backlog with dependencies and status |
 | [`docs/acceptance.md`](docs/acceptance.md) | V1 criteria with evidence and open items |
 | [`docs/user-guide.md`](docs/user-guide.md) | Using the app, troubleshooting, known limitations |
+| [`docs/releasing.md`](docs/releasing.md) | Making a release and shipping it as an app update |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed for users, shown in the app when it updates |
 | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Licences of dependencies and downloaded tools |
 | [`CLAUDE.md`](CLAUDE.md) | Working agreement for coding sessions |
 

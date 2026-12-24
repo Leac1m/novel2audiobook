@@ -16,6 +16,8 @@ pub mod keys {
     pub const OUTPUT_ROOT: &str = "output_root";
     pub const PIPER_MODE: &str = "piper_mode";
     pub const FFMPEG_PATH: &str = "ffmpeg_path";
+    /// Look for a newer version of the app at launch and once a day (ADR-025).
+    pub const UPDATE_AUTO_CHECK: &str = "update_auto_check";
     pub const CUSTOM_VOICE_DIRS: &str = "custom_voice_dirs";
 }
 

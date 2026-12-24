@@ -75,6 +75,8 @@ error_codes! {
     // Downloads
     DownloadFailed => ("DOWNLOAD_FAILED", Request),
     ChecksumMismatch => ("CHECKSUM_MISMATCH", Request),
+    // App updates
+    UpdateFailed => ("UPDATE_FAILED", Request),
     // Jobs
     JobNotFound => ("JOB_NOT_FOUND", Request),
     JobInvalidState => ("JOB_INVALID_STATE", Request),

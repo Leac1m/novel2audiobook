@@ -16,7 +16,7 @@ source components below and downloads a few others on your request. This file is
 
 Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licence 1.1.
 
-## Rust crates (347)
+## Rust crates (372)
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -125,6 +125,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | futures-io | 0.3.34 | MIT OR Apache-2.0 |
 | futures-lite | 2.7.0 | Apache-2.0 OR MIT |
 | futures-macro | 0.3.34 | MIT OR Apache-2.0 |
+| futures-sink | 0.3.34 | MIT OR Apache-2.0 |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 |
 | gdk | 0.19.0 | MIT |
@@ -135,6 +136,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | gdkx11 | 0.19.0 | MIT |
 | gdkx11-sys | 0.19.0 | MIT |
 | getopts | 0.2.24 | MIT OR Apache-2.0 |
+| getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
 | getrandom | 0.4.4 | MIT OR Apache-2.0 |
 | gio | 0.22.11 | MIT |
@@ -154,9 +156,14 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | hex | 0.4.3 | MIT OR Apache-2.0 |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 |
 | http | 1.6.0 | MIT OR Apache-2.0 |
+| http-body | 1.1.0 | MIT |
+| http-body-util | 0.1.5 | MIT |
 | http-range | 0.1.6 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 |
+| hyper | 1.13.0 | MIT |
+| hyper-rustls | 0.27.11 | Apache-2.0 OR ISC OR MIT |
+| hyper-util | 0.1.21 | MIT |
 | ico | 0.6.0 | MIT |
 | icu_collections | 2.4.0 | Unicode-3.0 |
 | icu_locale_core | 2.4.0 | Unicode-3.0 |
@@ -171,6 +178,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | indexmap | 1.9.3 | Apache-2.0 OR MIT |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT |
 | infer | 0.22.0 | MIT |
+| ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | is-docker | 0.2.0 | MIT |
 | is-wsl | 0.4.0 | MIT |
 | is_terminal_polyfill | 1.70.2 | MIT OR Apache-2.0 |
@@ -195,6 +203,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | memchr | 2.8.4 | Unlicense OR MIT |
 | memoffset | 0.9.1 | MIT |
 | mime | 0.3.18 | MIT OR Apache-2.0 |
+| minisign-verify | 0.3.2 | MIT |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
@@ -205,6 +214,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | num-conv | 0.2.2 | MIT OR Apache-2.0 |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | open | 5.4.5 | MIT |
+| openssl-probe | 0.2.2 | MIT OR Apache-2.0 |
 | option-ext | 0.2.0 | MPL-2.0 |
 | ordered-stream | 0.2.0 | MIT OR Apache-2.0 |
 | pango | 0.22.9 | MIT |
@@ -233,14 +243,18 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | regex | 1.13.2 | MIT OR Apache-2.0 |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 |
+| reqwest | 0.13.5 | MIT OR Apache-2.0 |
 | rfd | 0.18.0 | MIT |
+| ring | 0.17.14 | Apache-2.0 AND ISC |
 | roxmltree | 0.21.2 | MIT OR Apache-2.0 |
 | rusqlite | 0.43.0 | MIT |
 | rusqlite_migration | 2.9.0 | Apache-2.0 |
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.48 | Apache-2.0 OR ISC OR MIT |
+| rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 |
+| rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 |
 | rustls-webpki | 0.103.17 | ISC |
 | same-file | 1.0.6 | Unlicense/MIT |
 | schemars | 0.8.22 | MIT |
@@ -279,6 +293,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | symlink | 0.1.0 | MIT/Apache-2.0 |
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.10 | MIT OR Apache-2.0 |
+| sync_wrapper | 1.0.3 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
 | tao | 0.38.0 | Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
@@ -289,9 +304,11 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-opener | 2.7.3 | Apache-2.0 OR MIT |
 | tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT |
+| tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT |
 | tauri-runtime | 2.13.0 | Apache-2.0 OR MIT |
 | tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT |
 | tauri-utils | 2.11.0 | Apache-2.0 OR MIT |
+| tempfile | 3.27.0 | MIT OR Apache-2.0 |
 | tendril | 0.5.1 | MIT OR Apache-2.0 |
 | termcolor | 1.4.1 | Unlicense OR MIT |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
@@ -303,11 +320,17 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | tinystr | 0.8.5 | Unicode-3.0 |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | tokio | 1.54.1 | MIT |
+| tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
+| tokio-util | 0.7.20 | MIT |
 | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
+| tower | 0.5.3 | MIT |
+| tower-http | 0.6.11 | MIT |
+| tower-layer | 0.3.3 | MIT |
+| tower-service | 0.3.3 | MIT |
 | tracing | 0.1.44 | MIT |
 | tracing-appender | 0.2.5 | MIT |
 | tracing-attributes | 0.1.31 | MIT |
@@ -315,6 +338,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | tracing-log | 0.2.0 | MIT |
 | tracing-serde | 0.2.0 | MIT |
 | tracing-subscriber | 0.3.23 | MIT |
+| try-lock | 0.2.5 | MIT |
 | ts-rs | 12.0.1 | MIT |
 | ts-rs-macros | 12.0.1 | MIT |
 | typed-path | 0.13.0 | MIT OR Apache-2.0 |
@@ -335,6 +359,7 @@ Inter, Literata and JetBrains Mono are distributed under the SIL Open Font Licen
 | utf_types | 1.0.0 | Apache-2.0 OR MIT |
 | uuid | 1.29.3 | Apache-2.0 OR MIT |
 | walkdir | 2.5.1 | Unlicense/MIT |
+| want | 0.3.2 | MIT |
 | web-time | 1.1.0 | MIT OR Apache-2.0 |
 | web_atoms | 0.3.0 | MIT OR Apache-2.0 |
 | webkit2gtk | 3.1.0 | MIT |

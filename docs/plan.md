@@ -74,6 +74,7 @@ the core once its dependencies are done.
 | 40 | T3.2 | Pronunciation core: lexicon, pinyin respelling, suggestions, CLI `pronounce` | T3.1 | M3 | done |
 | 41 | T3.3 | Pronunciation storage, spoken copy in synthesis and stale flags, CLI edits | T3.2, T6.2 | M3 | todo |
 | 42 | U9 | Pronunciations tab and preview marks | T3.3, U4, U5 | M3 | todo |
+| 43 | R6 | App updates: signed releases, check, download, install | R2 | M7 | needs-human (signing secret, key backup, Windows and `.deb` runs) |
 
 **Release gates** (from roadmap §6):
 * **Internal alpha:** items 1–19 plus T4.1, T5.1 and T5.2. You can import,
@@ -574,6 +575,18 @@ message. Fix bugs as new tasks.
 ### R4: Windows validation (needs a human or a Windows VM)
 - [ ] Run the roadmap §5.4 manual acceptance script on Windows 10 and 11, then file a task for each defect.
 
+### R6: App updates
+*Refs: architecture §15, ADR-025. PRD UPD-01…05. Design §5.9.*
+- [x] `n2a-app::update`: manifest check, resumable download, automatic-check setting; `n2a update check|auto`.
+- [x] Desktop: verify, install, restart; refuses to stop a conversion without agreement; signed-fixture tests (tampered, wrong key, older package posing as newer).
+- [x] Settings → About and the sidebar card, with tests.
+- [x] Release workflow signs the packages and writes `latest.json` into the draft; `CHANGELOG.md` is the source of the notes; `docs/releasing.md`.
+- [ ] Repository secret `TAURI_SIGNING_PRIVATE_KEY` is set and the key is backed up.
+- [ ] A real update from one published version to the next on Windows, the AppImage and the `.deb`.
+
+**Done when:** an installed copy of one release updates itself to the next on
+both systems and keeps its library.
+
 ### R5: Acceptance and docs
 - [x] Go through PRD §11 criteria 1–20, recording evidence (test name or manual step) in `docs/acceptance.md`.
 - [x] User guide (`docs/user-guide.md`), troubleshooting, known limitations.
@@ -631,3 +644,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: Downloads now survive stalls. User saw 'timeout: receive body' at ~14% on the Piper install more than once (GitHub's CDN measured ~35 KB/s from the dev machine). `n2a-fetch` now retries a network error up to 8 times with 1-5 s backoff and resumes with an HTTP Range request, re-hashing the kept `.part` bytes so size/SHA-256/MD5 checks still cover the whole file; a server that ignores Range restarts from zero. Unit test: connection dropped at 50% then resumed to a verified file. Not yet tried against the real release over a bad link.
 - 2026-12-07: Repo pushed (private, github.com/Leac1m/novel2audiobook). CI `check` is green on ubuntu-latest and windows-latest (compile, clippy, all tests, FFmpeg integration tests on Linux, notices check). Windows-only bugs found and fixed: unused Unix-only test helpers, a diagnostics test hard-coding `/`. CI-only gotchas: test executables can run from `target/debug/build/<pkg>/<hash>/out/` so `fake_piper_path` searches 8 levels up and builds fake-piper if missing; cargo emits colour codes in CI (notices script now passes `--color never`). `check` runs `cargo test --no-fail-fast`. Release `v0.1.0` (tag on the LICENSE commit) built a draft release with the NSIS .exe, AppImage and .deb; none has been installed or launched, and the unsigned .exe will trigger SmartScreen. That tag predates the test/CI fixes but contains the download-resume fix. R4 (Windows validation) still needs a person to install and run it.
 - 2026-12-19: Pronunciation moved into V1 (user-confirmed; PRD §6.4a PRON-01…05, ADR-024, architecture §4.5, spike `docs/spikes/pronunciation.md`). T3.2 done: `n2a-core::pronounce` (lexicon, pinyin respelling, suggestions) and `n2a pronounce <epub>`; 177 suggestions on the private xianxia EPUB, top 40 all correct. The bundled Piper ignores eSpeak `[[…]]` phoneme markup, so respelling is the only mechanism. Next: T3.3 (storage, spoken copy in synthesis, stale flags), then U9. Known gaps: no Korean or Japanese rules; names with apostrophes match up to the apostrophe; a few capitalised English words in technique names get suggested and must be ignored by the user.
+- 2026-12-24: R6 written and tried end to end on Linux (ADR-025, architecture §15). A 0.1.0 AppImage, served a 0.1.1 one over loopback (`N2A_UPDATE_URL`), found it at launch, downloaded and verified it, replaced itself, restarted as 0.1.1 and kept its library. Both were signed with a throwaway key. Screenshots: `docs/screenshots/r6-about-{light,dark}-linux-xvfb.png`. Not tried: Windows, the `.deb`, the rewritten release workflow in CI, and stopping a running conversion in a real window. Before the next release: set the secret `TAURI_SIGNING_PRIVATE_KEY` and back up the key (`docs/releasing.md`); a lost key means installed copies can never update. 0.1.0 has no updater, so the first release that has one must be installed by hand. Test builds that override only the Tauri version keep offering the same update, because `n2a-app` compares the workspace version. `linuxdeploy` failed once and passed on a rerun (cause unknown; `--verbose` shows its output). `large_book` takes about 20 s of its 30 s limit on a quiet machine and fails on a busy one.

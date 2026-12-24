@@ -196,3 +196,26 @@ pub struct M4bDto {
     pub duration_seconds: u32,
     pub error: Option<String>,
 }
+
+/// The running version and how it can be updated (ADR-025).
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct UpdateInfoDto {
+    pub current_version: String,
+    pub auto_check: bool,
+    /// False for copies that were not installed from a release package, which cannot replace
+    /// themselves.
+    pub can_install: bool,
+    /// Where to download an installer by hand.
+    pub releases_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct UpdateDto {
+    pub version: String,
+    /// Plain text.
+    pub notes: Option<String>,
+    /// RFC 3339.
+    pub published: Option<String>,
+}

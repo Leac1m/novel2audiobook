@@ -719,6 +719,37 @@ compatibility.
                                                   errors.
   -----------------------------------------------------------------------
 
+### 6.13 App updates
+
+*Added 2026-12-24 (ADR-025, user-requested).*
+
+  -----------------------------------------------------------------------
+  ID                      Priority                Requirement
+  ----------------------- ----------------------- -----------------------
+
+  UPD-01                  P1                      Tell the user when a
+                                                  newer version has been
+                                                  published, with what
+                                                  changed.
+
+  UPD-02                  P1                      Download and install it
+                                                  from inside the app, and
+                                                  only when the user asks.
+
+  UPD-03                  P1                      Never install a package
+                                                  that is not signed by
+                                                  the project for exactly
+                                                  that version.
+
+  UPD-04                  P1                      Never interrupt a
+                                                  conversion without the
+                                                  user's agreement; keep
+                                                  all finished work.
+
+  UPD-05                  P1                      Let the user turn the
+                                                  automatic check off.
+  -----------------------------------------------------------------------
+
 ## 7. User experience and application areas
 
 The full desktop interface should make the workflow understandable

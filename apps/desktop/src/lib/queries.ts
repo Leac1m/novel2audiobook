@@ -186,3 +186,39 @@ export function useJobAction() {
     },
   })
 }
+
+// ---- App updates ----
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export function useUpdateInfo() {
+  return useQuery({ queryKey: ['update-info'], queryFn: ipc.updateInfo, staleTime: Infinity })
+}
+
+/** Looks for a newer version at launch and once a day, unless the user turned that off. */
+export function useUpdateCheck() {
+  const { data } = useUpdateInfo()
+  const auto = data?.auto_check ?? false
+  return useQuery({
+    queryKey: ['update-check'],
+    queryFn: ipc.checkForUpdate,
+    enabled: auto,
+    refetchInterval: auto ? DAY_MS : false,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    // Being offline is normal: stay quiet and try again tomorrow or when asked.
+    retry: false,
+    retryOnMount: false,
+  })
+}
+
+export function useSetAutoCheck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (on: boolean) => ipc.setUpdateAutoCheck(on),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['update-info'] }),
+  })
+}

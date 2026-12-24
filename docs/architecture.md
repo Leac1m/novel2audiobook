@@ -672,6 +672,7 @@ exported to `apps/desktop/src/bindings/`. `apps/desktop/src/lib/ipc.ts` wraps
 | TTS | `tts_status()`, `install_managed_piper()`, `set_custom_piper(exe, voice_dirs)`, `voice_catalog(query)`, `refresh_voice_catalog()`, `install_voice(key)`, `remove_voice(key)`, `installed_voices()`, `voice_sample(key, settings)`, `generate_test(book_id, section_id, sample: SampleSpec, profile)` |
 | Jobs | `enqueue_book(book_id, profile, preset)`, `queue()`, `pause_job(id)`, `resume_job(id)`, `cancel_job(id)`, `retry_items(job_id, section_ids?)`, `regenerate_items(job_id, section_ids)`, `stop_after_current(bool)`, `reorder_queue(job_ids)` |
 | Output | `build_m4b(job_id)`, `output_summary(book_id)` |
+| Updates | `update_info()`, `set_update_auto_check(on)`, `check_for_update()`, `download_update()`, `install_update(stop_conversion)` |
 | System | `settings()`, `update_settings(patch)`, `diagnostics()`, `ffmpeg_status()`, `install_managed_ffmpeg()`, `open_path(PathKind)` |
 
 **Events:** `job://progress`, `job://state`, `queue://state`,
@@ -756,3 +757,33 @@ roots.
   `n2a text`, `n2a voices`, `n2a synth`, `n2a convert`, `n2a m4b`. Each new
   backend feature gets a CLI entry point so it can be verified without the
   UI.
+
+## 15. App updates (ADR-025, PRD §6.13)
+
+```text
+tag vX.Y.Z → CI: check → build + sign (Linux, Windows) → draft release + latest.json
+publish draft → releases/latest/download/latest.json changes
+app: check (n2a-app) → download (n2a-fetch) → verify + install (updater plugin) → restart
+```
+
+* **Manifest** (`latest.json`, written by `scripts/release-manifest.py`):
+  `version`, `notes` (the version's section of `CHANGELOG.md`), `pub_date` and
+  `platforms`, keyed `linux-x86_64-appimage`, `linux-x86_64-deb` and
+  `windows-x86_64-nsis`, each with `url` and `signature`. The script refuses to
+  write it if a package or signature is missing.
+* **Check:** `n2a_app::update::check` reads at most 1 MiB and compares semver
+  versions. `N2A_UPDATE_URL` points it (and the app) at another manifest, to try a
+  release before publishing it; plain http is allowed for loopback only.
+* **Download:** to `<data>/tmp/update/package`, a fixed name, with the usual
+  progress and cancel (task `app-update`). The folder is cleared at launch,
+  before a download and after an install.
+* **Install** (`src-tauri/src/update.rs`): the plugin rebuilds the update from
+  the manifest without another request, and checks the signature after the
+  download and again before installing. The AppImage replaces its own file, the
+  `.deb` asks for the administrator password (`pkexec dpkg -i`), and Windows
+  runs the NSIS installer with only a progress bar. The job engine is stopped
+  just before the restart.
+* **Copies that cannot replace themselves** (built from source, no bundle type)
+  get a link to the download page instead.
+* **Error codes:** `DOWNLOAD_FAILED`, `UPDATE_FAILED`, `CHECKSUM_MISMATCH` (signature),
+  `OUTPUT_NOT_WRITABLE`, `CANCELLED`, `JOB_INVALID_STATE` (a conversion is running).

@@ -5,6 +5,7 @@ import { ConversionDock } from '../components/ConversionDock'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { MiniPlayer } from '../components/MiniPlayer'
 import { SetupProgressCard } from '../components/SetupProgressCard'
+import { UpdateCard } from '../components/UpdateCard'
 import { Modal } from '../components/Dialog'
 import { Button } from '../components/ui/button'
 import { useBackendSync } from '../lib/backend-sync'
@@ -88,6 +89,7 @@ export function AppShell() {
           </nav>
           <div className="mt-auto flex flex-col gap-2 p-2">
             <SetupProgressCard />
+            <UpdateCard />
             <ConversionDock />
           </div>
         </aside>

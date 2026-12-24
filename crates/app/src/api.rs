@@ -69,7 +69,7 @@ impl JobSink for JobEvents {
 pub struct Tasks(Mutex<Vec<(String, CancelToken)>>);
 
 impl Tasks {
-    fn start(&self, name: &str) -> CancelToken {
+    pub(crate) fn start(&self, name: &str) -> CancelToken {
         let t = CancelToken::new();
         if let Ok(mut v) = self.0.lock() {
             v.retain(|(n, _)| n != name);
@@ -78,7 +78,7 @@ impl Tasks {
         t
     }
 
-    fn finish(&self, name: &str) {
+    pub(crate) fn finish(&self, name: &str) {
         if let Ok(mut v) = self.0.lock() {
             v.retain(|(n, _)| n != name);
         }
@@ -128,7 +128,7 @@ impl AppService {
         Speech::new(self.library().store())
     }
 
-    fn progress_cb<'a>(&'a self, task: &'a str) -> impl FnMut(Progress) + 'a {
+    pub(crate) fn progress_cb<'a>(&'a self, task: &'a str) -> impl FnMut(Progress) + 'a {
         let mut last = -1.0f32;
         move |p: Progress| {
             let pct = p

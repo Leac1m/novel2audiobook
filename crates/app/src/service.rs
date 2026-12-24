@@ -20,7 +20,7 @@ pub struct AppService {
 
 type Res<T> = Result<T, AppErrorDto>;
 
-fn store_err(e: n2a_store::StoreError) -> AppErrorDto {
+pub(crate) fn store_err(e: n2a_store::StoreError) -> AppErrorDto {
     AppErrorDto::from(crate::library::LibraryError::from(e))
 }
 

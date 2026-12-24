@@ -230,6 +230,35 @@ post-V1 "pronunciation dictionaries" item.
   names somewhat better but still guess, at roughly $120–250 per book. Cloud
   services remain a V1 non-goal.
 
+### ADR-025: The app updates itself from signed GitHub releases
+
+*Accepted, 2026-12-24. User-requested.*
+Installed copies find new versions through `latest.json`, a file attached to
+each GitHub release, and install them with Tauri's updater plugin.
+
+* **Publishing is the switch.** The address points at GitHub's *latest*
+  release, which leaves out drafts and pre-releases. CI only ever makes a
+  draft, so a person decides when users get an update.
+* **Signed packages, and the signature names the version.** Every package is
+  signed with a key kept outside the repository; the public half is in
+  `tauri.conf.json`. `requireSignedVersion` also stops an old, validly signed
+  release from being offered as a new one. Losing the key means installed
+  copies can never update again, so it must be backed up (`releasing.md`).
+* **`n2a-app` does the network part, the plugin only verifies and installs.**
+  The check and the resumable download reuse `n2a-fetch`, because the plugin's
+  own download starts again after a stall (the AppImage is about 90 MB). It
+  also gives the CLI `n2a update check`. Installing has no CLI command: it
+  replaces the desktop app and only makes sense from inside it.
+* **Checking is automatic, everything else is asked for.** The app checks at
+  launch and once a day (it can be turned off). A failed automatic check stays quiet
+  outside Settings → About. Download and install are separate clicks, so a
+  download can run beside a conversion.
+* **An update stops a running conversion only with agreement**, exactly like
+  quitting: the current chapter is made again later, and the job waits in the
+  queue as interrupted (ADR-007).
+* **Not Windows code signing.** This key is unrelated to an Authenticode
+  certificate; the first manual install still shows SmartScreen.
+
 ### ADR-023: Design direction is "The Bindery"
 
 *Accepted, 2026-12-07.*

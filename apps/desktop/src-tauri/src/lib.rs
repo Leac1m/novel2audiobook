@@ -3,6 +3,8 @@
 
 #![allow(clippy::result_large_err)]
 
+mod update;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -334,10 +336,13 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let service = AppService::open_default(Arc::new(TauriSink(app.handle().clone())))
                 .map_err(|e| format!("{}: {}", e.code, e.detail.unwrap_or(e.message)))?;
+            service.clear_update_download();
             app.manage(AppState(Arc::new(service)));
+            app.manage(update::UpdateState::default());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -400,6 +405,11 @@ pub fn run() {
             book_output,
             build_m4b,
             quit_app,
+            update::update_info,
+            update::set_update_auto_check,
+            update::check_for_update,
+            update::download_update,
+            update::install_update,
         ])
         .run(tauri::generate_context!())
         .unwrap_or_else(|err| {

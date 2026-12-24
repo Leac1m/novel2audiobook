@@ -23,6 +23,19 @@ books is sent anywhere.
    reorder, and has a "Stop after the current book" option.
 6. **Output**: play chapters, open the folder, and **Build M4B** when you are happy.
 
+## Updating the app
+- The app looks for a new version when it opens and once a day. When there is one, a card appears
+  at the bottom of the sidebar.
+- **Settings → About** shows what changed. **Download update** can run while a book converts;
+  **Restart and update** installs it. Your library, voices and audiobooks are kept.
+- If a book is converting, the app asks first. The chapter being made is stopped and made again
+  when you resume it from the queue.
+- With the `.deb` package, your computer asks for your password. The AppImage must be in a folder
+  you own.
+- To stop the automatic check, untick it in **Settings → About**. The check only asks GitHub for the
+  newest version number; nothing about you or your books is sent.
+- Version 0.1.0 cannot update itself. Install the next version by hand once.
+
 ## Good to know
 - Finished chapters are kept if you pause, cancel, quit or the computer loses power. Starting
   again continues where it stopped.
@@ -41,6 +54,7 @@ books is sent anywhere.
 | "Not enough space" | Free space or choose another output folder, then Resume. |
 | Output folder cannot be written | Pick a folder you own in Settings. |
 | M4B build failed | Read the message under the M4B card, fix it, then Try again. The MP3s are fine. |
+| "The update could not be verified" | The download was damaged or is not genuine, and was not installed. Try again later. |
 | Chapter names look wrong | Rename them on the Chapters page. Titles come from the book's contents, never its filenames. |
 
 ## Known limitations

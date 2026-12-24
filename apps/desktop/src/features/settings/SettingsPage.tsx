@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../layout/PageHeader'
 import { useQuery } from '@tanstack/react-query'
 import { ipc } from '../../lib/ipc'
 import { useOutputRoot, useSetOutputRoot } from '../../lib/queries'
 import { useTheme, type ThemeChoice } from '../../lib/theme'
+import { About } from './About'
 import { OutputFolder } from './OutputFolder'
 import { AudioSettings } from './AudioSettings'
 import { Diagnostics } from './Diagnostics'
@@ -11,7 +12,7 @@ import { EngineSetup } from '../voice/EngineSetup'
 import { VoiceStudio } from '../voice/VoiceStudio'
 import { cn } from '../../lib/utils'
 
-const SECTIONS = ['General', 'Voices', 'Audio', 'Diagnostics'] as const
+const SECTIONS = ['General', 'Voices', 'Audio', 'Diagnostics', 'About'] as const
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Match system' },
@@ -24,7 +25,9 @@ export function SettingsPage() {
   const { choice, setChoice } = useTheme()
   const root = useOutputRoot()
   const setRoot = useSetOutputRoot()
-  const [tab, setTab] = useState<(typeof SECTIONS)[number]>('General')
+  // In the address, so other pages can link to a section.
+  const [params, setParams] = useSearchParams()
+  const tab = SECTIONS.find((s) => s === params.get('section')) ?? 'General'
   const dataDir = useQuery({ queryKey: ['data-dir'], queryFn: ipc.dataDir })
   return (
     <>
@@ -40,7 +43,7 @@ export function SettingsPage() {
             type="button"
             role="tab"
             aria-selected={tab === t}
-            onClick={() => setTab(t)}
+            onClick={() => setParams({ section: t }, { replace: true })}
             className={cn(
               'border-b-2 px-3 py-2 text-sm',
               tab === t
@@ -71,6 +74,11 @@ export function SettingsPage() {
       {tab === 'Diagnostics' && (
         <div className="max-w-3xl p-6">
           <Diagnostics />
+        </div>
+      )}
+      {tab === 'About' && (
+        <div className="max-w-xl p-6">
+          <About />
         </div>
       )}
       {tab === 'General' && (

@@ -12,6 +12,7 @@ use n2a_app::analyze::{
 };
 use n2a_app::core::SelectionOp;
 use n2a_app::library::{Edit, Library};
+use n2a_app::update::{self, UPDATE_AUTO_CHECK};
 
 #[derive(Parser)]
 #[command(name = "n2a", version, about = "Novel to audiobook: developer CLI")]
@@ -108,6 +109,9 @@ enum Command {
         #[arg(long)]
         no_title: bool,
     },
+    /// Look for a newer version of the desktop app.
+    #[command(subcommand)]
+    Update(UpdateCmd),
     /// Suggest pronunciations for the Chinese (pinyin) names in an EPUB.
     Pronounce {
         epub: PathBuf,
@@ -115,6 +119,20 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum UpdateCmd {
+    /// Say whether a newer version has been published. `N2A_UPDATE_URL` checks another manifest.
+    Check,
+    /// Show or change whether the desktop app looks for updates by itself.
+    Auto { state: Option<OnOff> },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum OnOff {
+    On,
+    Off,
 }
 
 fn main() -> Result<std::process::ExitCode> {
@@ -262,6 +280,33 @@ fn main() -> Result<std::process::ExitCode> {
                     a.detection.map.sections.len()
                 ),
             }
+        }
+        Command::Update(UpdateCmd::Check) => {
+            let current = env!("CARGO_PKG_VERSION");
+            match update::check(&update::manifest_url(), current)
+                .map_err(|e| anyhow::anyhow!("{} ({})", e.message, e.detail.unwrap_or_default()))?
+            {
+                Some(u) => {
+                    println!("Version {} is available (this is {current}).", u.version);
+                    println!("Packages: {}", u.platforms.join(", "));
+                    if let Some(n) = u.notes {
+                        println!("\n{}", n.trim());
+                    }
+                }
+                None => println!("Version {current} is the newest."),
+            }
+        }
+        Command::Update(UpdateCmd::Auto { state }) => {
+            let lib = Library::open_default()?;
+            if let Some(s) = state {
+                lib.store()
+                    .set_setting(UPDATE_AUTO_CHECK, &matches!(s, OnOff::On))?;
+            }
+            let on = lib.store().get_setting(UPDATE_AUTO_CHECK)?.unwrap_or(true);
+            println!(
+                "Automatic update checks are {}.",
+                if on { "on" } else { "off" }
+            );
         }
         Command::Pronounce { epub, json } => {
             let a = analyze_path(&epub)

@@ -393,6 +393,13 @@ titles default), **Voices** (§5.5), **Audio** (quality preset; Custom is P1),
   logs (✓/✕ + version + path in mono), plus `Open logs folder` and `Copy
   diagnostics` (toast: "Diagnostics copied, paths and versions only").
 
+* **About:** the version, `Check for updates`, the automatic-check checkbox (which
+  says what is sent), and, when there is a newer version, a card with its notes
+  as plain text and one action at a time: `Download update` → progress with
+  Cancel → `Restart and update`. During a conversion the last step asks first.
+* **Update available elsewhere:** one small card in the sidebar footer that links
+  here. Never a dialog, a toast or a badge that has to be dismissed.
+
 ## 6. Components (shadcn/ui mapping)
 
 | Need | Component |

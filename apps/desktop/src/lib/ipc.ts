@@ -16,6 +16,8 @@ import type { JobItemDto } from '../bindings/JobItemDto'
 import type { QueueDto } from '../bindings/QueueDto'
 import type { SetupDto } from '../bindings/SetupDto'
 import type { SpeechSettingsDto } from '../bindings/SpeechSettingsDto'
+import type { UpdateDto } from '../bindings/UpdateDto'
+import type { UpdateInfoDto } from '../bindings/UpdateInfoDto'
 import type { VoiceQueryDto } from '../bindings/VoiceQueryDto'
 import type { ChapterEditDto } from '../bindings/ChapterEditDto'
 import type { ChapterMapDto } from '../bindings/ChapterMapDto'
@@ -122,6 +124,13 @@ export const ipc = {
   bookOutput: (bookId: string) => call<BookOutputDto>('book_output', { bookId }),
   diagnostics: () => call<DiagnosticsDto>('diagnostics'),
   quitApp: () => call<void>('quit_app'),
+
+  // App updates
+  updateInfo: () => call<UpdateInfoDto>('update_info'),
+  setUpdateAutoCheck: (on: boolean) => call<void>('set_update_auto_check', { on }),
+  checkForUpdate: () => call<UpdateDto | null>('check_for_update'),
+  downloadUpdate: () => call<void>('download_update'),
+  installUpdate: (stopConversion: boolean) => call<void>('install_update', { stopConversion }),
 }
 
 /** Backend event channels, as named by `AppEvent::channel` in n2a-app. */
