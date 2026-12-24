@@ -1,5 +1,6 @@
 //! Read-only analysis of an EPUB: metadata, structure, the detected chapter map and prepared
-//! text. This is what `n2a inspect`, `n2a chapters` and `n2a text` print, and what the UI's
+//! text and pronunciation suggestions. This is what `n2a inspect`, `n2a chapters`, `n2a text`
+//! and `n2a pronounce` print, and what the UI's
 //! import step will call through the same functions.
 
 use std::fmt::Write;
@@ -291,6 +292,50 @@ pub fn render_chapters(sections: &[SectionLine]) -> String {
     o
 }
 
+/// Pronunciation suggestions for the book's Chinese names (ADR-024), from the prepared text
+/// of every section in the chapter map, most used first.
+pub fn pronunciation_suggestions(a: &BookAnalysis) -> Vec<n2a_core::Suggestion> {
+    let mut texts: Vec<String> = Vec::new();
+    for s in a.detection.map.in_output_order() {
+        let t = prepare_text(
+            &a.content,
+            s.range,
+            s.title(),
+            PrepareOptions {
+                announce_title: false,
+            },
+        );
+        for item in t.items {
+            match item {
+                TextItem::Title(x) | TextItem::Paragraph(x) => texts.push(x),
+                TextItem::SceneBreak => {}
+            }
+        }
+    }
+    n2a_core::suggest_pronunciations(&texts)
+}
+
+/// Render suggestions as a table: uses, written form, spoken form.
+pub fn render_suggestions(s: &[n2a_core::Suggestion]) -> String {
+    let mut o = String::new();
+    let width = s
+        .iter()
+        .map(|x| x.written.chars().count())
+        .max()
+        .unwrap_or(0)
+        .max(7);
+    let _ = writeln!(o, "{:>6}  {:<width$}  Spoken as", "Uses", "Written");
+    for x in s {
+        let _ = writeln!(
+            o,
+            "{:>6}  {:<width$}  {}",
+            x.occurrences, x.written, x.spoken
+        );
+    }
+    let _ = writeln!(o, "\n{} suggestions", s.len());
+    o
+}
+
 /// The prepared text and title of the section at `order` (1-based as printed by `chapters`).
 pub fn prepared_section(
     a: &BookAnalysis,
@@ -407,6 +452,43 @@ mod tests {
         assert!(t.starts_with("# Chapter 1"), "{t}");
         assert!(render_section_text(&a, 0, true).is_none());
         assert!(render_section_text(&a, 99, true).is_none());
+    }
+
+    #[test]
+    fn suggests_pronunciations_from_the_whole_book() {
+        use n2a_testkit::epub::chapter_xhtml;
+        use n2a_testkit::{EpubBuilder, EpubVersion};
+        let dir = tempfile::tempdir().expect("dir");
+        let paras = |v: &[&str]| v.iter().map(|s| (*s).to_string()).collect::<Vec<_>>();
+        let bytes = EpubBuilder::new(EpubVersion::V3)
+            .title("Names")
+            .chapter(
+                "c1.xhtml",
+                chapter_xhtml(
+                    Some("Chapter 1: Long Chen"),
+                    &paras(&["Long Chen met Zhou Yaoyang.", "It took a long time."]),
+                ),
+            )
+            .chapter(
+                "c2.xhtml",
+                chapter_xhtml(
+                    Some("Chapter 2"),
+                    &paras(&[
+                        "Zhou Yaoyang fled from Long Chen.",
+                        "His qi was weak; qi is life.",
+                    ]),
+                ),
+            )
+            .build();
+        let p = dir.path().join("names.epub");
+        std::fs::write(&p, bytes).expect("write");
+        let s = pronunciation_suggestions(&analyze_path(&p).expect("analyze"));
+        let get = |w: &str| s.iter().find(|x| x.written == w).map(|x| x.spoken.as_str());
+        assert_eq!(get("Long Chen"), Some("Loong Chun"));
+        assert_eq!(get("Zhou Yaoyang"), Some("Joh Yau-yahng"));
+        assert_eq!(get("qi"), Some("chee"));
+        let table = render_suggestions(&s);
+        assert!(table.contains("Loong Chun"), "{table}");
     }
 
     #[test]

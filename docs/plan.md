@@ -71,6 +71,9 @@ the core once its dependencies are done.
 | 37 | R3 | Licences and third-party notices | R2 | M7 | done |
 | 38 | R4 | Windows validation pass | R2 | M7 | needs-human (Windows machine) |
 | 39 | R5 | Acceptance checklist, user guide, known limitations | R1, R3, R4 | M7 | partial (evidence is Linux/automated only) |
+| 40 | T3.2 | Pronunciation core: lexicon, pinyin respelling, suggestions, CLI `pronounce` | T3.1 | M3 | done |
+| 41 | T3.3 | Pronunciation storage, spoken copy in synthesis and stale flags, CLI edits | T3.2, T6.2 | M3 | todo |
+| 42 | U9 | Pronunciations tab and preview marks | T3.3, U4, U5 | M3 | todo |
 
 **Release gates** (from roadmap §6):
 * **Internal alpha:** items 1–19 plus T4.1, T5.1 and T5.2. You can import,
@@ -217,6 +220,31 @@ output.
 **Done when:** golden tests pass, and the overlapping-TOC fixture produces no
 duplicated text.
 
+### T3.2: Pronunciation core
+*Refs: architecture §4.5, ADR-024, `docs/spikes/pronunciation.md`. PRD PRON-01/02/04.*
+- [x] `n2a-core::pronounce::Lexicon`: validated entries; whole-word, case-sensitive, longest-first matching; `matches` (byte ranges) and `speak` (the spoken copy of a `PreparedText`).
+- [x] `pronounce::pinyin`: syllable table, fewest-syllable segmentation (no vowel-initial syllable inside a word), respelling tuned against Piper's phonemes.
+- [x] `pronounce::suggest`: deterministic suggestions from a book's text (`SUGGESTER_VERSION`), with tests for English words, Western names, laughter, camel case, punctuation breaks and determinism.
+- [x] `n2a pronounce <epub> [--json]` lists the suggestions.
+- [x] Checked on a real book in `fixtures/private/`.
+
+**Done when:** unit tests pass and the CLI lists sensible names for a real
+Chinese-translation EPUB.
+
+### T3.3: Pronunciation storage and synthesis
+*Refs: architecture §4.3, §4.5, §9, §10, ADR-020/024. PRD PRON-01…05.*
+- [ ] Migration `0002`: the `pronunciations` table and `books.pronunciation_suggester_version`. Repository with list, set (user source), ignore/unignore, remove and "add suggestions" (never overwrites user edits or ignored entries).
+- [ ] Suggestions are stored on import and, for books imported earlier, the first time a book is opened with an older (or no) suggester version.
+- [ ] One `n2a-app` function builds the book's `Lexicon`; the job engine, test generation and voice samples synthesise `lexicon.speak(&prepared)`; `text_hash` (job items and stale checks) is computed over the same spoken copy.
+- [ ] `preview_section` returns the lexicon matches per item for the preview marks.
+- [ ] Tauri commands from architecture §10 and ts-rs bindings.
+- [ ] CLI: `n2a pronounce <book> list|set <written> <spoken>|ignore <written>|remove <written>|suggest`, and `n2a pronounce <book> say <written>` to synthesise one entry in a sentence.
+- [ ] Tests: suggestions are not re-added after ignore or edit; a changed entry flags only the chapters that contain it as stale; unselected sections are still never synthesised.
+
+**Done when:** editing an entry through the CLI changes the next conversion's
+audio input and flags the affected finished chapters as out of date, and
+nothing else.
+
 ### T2.5: CLI `inspect`, `chapters`, `text`
 *Refs: architecture §14.*
 - [x] `n2a inspect <epub> [--json]` prints metadata, spine, TOC and detection result.
@@ -289,6 +317,17 @@ smooth at 3,000 rows.
 
 **Done when:** splitting and merging updates the table and the preview
 immediately and survives a restart.
+
+### U9: Pronunciations tab and preview marks
+*PRD PRON-01…05. Design: §5.4 (reading view), §7 (copy). Read `design.md` first.*
+- [ ] Book view tab "Pronunciations": table of written form, "Spoken as" (editable inline), uses, source (Suggested/Yours) and a Play button that speaks the entry in a short sentence with the book's voice. Ignore/restore, Add, Remove; filter for ignored entries.
+- [ ] Empty state for books with no suggestions that explains what the list is for.
+- [ ] Reading view underlines names the list changes; hovering or focusing one shows "Spoken as …". The text itself is unchanged.
+- [ ] After an edit, the Output view's out-of-date flags update (no automatic regeneration).
+- [ ] Light and dark screenshots in the task notes.
+
+**Done when:** a user can hear, fix and ignore a suggested pronunciation and
+see which finished chapters it affects, without leaving the book.
 
 ### U5: Voice studio
 *PRD TTS-03…11, VOICE-01…08. Design: §5.5.*
@@ -591,3 +630,4 @@ message. Fix bugs as new tasks.
 - 2026-12-07: Verification pass. All `--ignored` tests pass (9 CLI, 5 FFmpeg). The release binary `n2a-desktop` launches under Xvfb (needs `WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1`; without them the window is black), creates its data dir and database, and renders the first-run setup page in dark mode with the system FFmpeg detected (`docs/screenshots/u8-setup-dark-linux-xvfb.png`). That is the only screen seen so far; no clicking was possible (no xdotool), so all other screens, light mode and the Tauri IPC paths remain unseen.
 - 2026-12-07: Downloads now survive stalls. User saw 'timeout: receive body' at ~14% on the Piper install more than once (GitHub's CDN measured ~35 KB/s from the dev machine). `n2a-fetch` now retries a network error up to 8 times with 1-5 s backoff and resumes with an HTTP Range request, re-hashing the kept `.part` bytes so size/SHA-256/MD5 checks still cover the whole file; a server that ignores Range restarts from zero. Unit test: connection dropped at 50% then resumed to a verified file. Not yet tried against the real release over a bad link.
 - 2026-12-07: Repo pushed (private, github.com/Leac1m/novel2audiobook). CI `check` is green on ubuntu-latest and windows-latest (compile, clippy, all tests, FFmpeg integration tests on Linux, notices check). Windows-only bugs found and fixed: unused Unix-only test helpers, a diagnostics test hard-coding `/`. CI-only gotchas: test executables can run from `target/debug/build/<pkg>/<hash>/out/` so `fake_piper_path` searches 8 levels up and builds fake-piper if missing; cargo emits colour codes in CI (notices script now passes `--color never`). `check` runs `cargo test --no-fail-fast`. Release `v0.1.0` (tag on the LICENSE commit) built a draft release with the NSIS .exe, AppImage and .deb; none has been installed or launched, and the unsigned .exe will trigger SmartScreen. That tag predates the test/CI fixes but contains the download-resume fix. R4 (Windows validation) still needs a person to install and run it.
+- 2026-12-19: Pronunciation moved into V1 (user-confirmed; PRD §6.4a PRON-01…05, ADR-024, architecture §4.5, spike `docs/spikes/pronunciation.md`). T3.2 done: `n2a-core::pronounce` (lexicon, pinyin respelling, suggestions) and `n2a pronounce <epub>`; 177 suggestions on the private xianxia EPUB, top 40 all correct. The bundled Piper ignores eSpeak `[[…]]` phoneme markup, so respelling is the only mechanism. Next: T3.3 (storage, spoken copy in synthesis, stale flags), then U9. Known gaps: no Korean or Japanese rules; names with apostrophes match up to the apostrophe; a few capitalised English words in technique names get suggested and must be ignored by the user.

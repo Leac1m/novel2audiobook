@@ -411,8 +411,8 @@ These are intentionally outside the V1 critical path:
 -   Add configurable queue ordering and queue-stop behavior if not
     included in V1.
 -   Add more advanced audio processing or quality presets.
--   Add chapter-level pronunciation dictionaries or text substitution
-    rules.
+-   Add text substitution rules beyond pronunciation. (Per-book
+    pronunciation lists moved into V1 on 2026-12-19: PRD §6.4a, ADR-024.)
 -   Add optional concurrency after profiling and ensuring resource
     stability.
 -   Add portable project export/import or backup tools.

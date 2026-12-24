@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use n2a_app::analyze::{
-    analyze_path, inspect_report, render_chapters, render_inspect, render_section_text,
+    analyze_path, inspect_report, pronunciation_suggestions, render_chapters, render_inspect,
+    render_section_text, render_suggestions,
 };
 use n2a_app::core::SelectionOp;
 use n2a_app::library::{Edit, Library};
@@ -106,6 +107,13 @@ enum Command {
         /// Do not speak the title first (the heading stays in the text).
         #[arg(long)]
         no_title: bool,
+    },
+    /// Suggest pronunciations for the Chinese (pinyin) names in an EPUB.
+    Pronounce {
+        epub: PathBuf,
+        /// Machine-readable output.
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -253,6 +261,16 @@ fn main() -> Result<std::process::ExitCode> {
                     "there is no section {section}; the book has {}",
                     a.detection.map.sections.len()
                 ),
+            }
+        }
+        Command::Pronounce { epub, json } => {
+            let a = analyze_path(&epub)
+                .with_context(|| format!("could not read {}", epub.display()))?;
+            let s = pronunciation_suggestions(&a);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&s)?);
+            } else {
+                print!("{}", render_suggestions(&s));
             }
         }
     }

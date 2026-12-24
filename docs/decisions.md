@@ -201,6 +201,35 @@ The preview and synthesis consume the same structure from one function, so
 they can't diverge (roadmap M3). Cleanup rules are versioned
 (`CLEANER_VERSION`).
 
+### ADR-024: Pronunciation lists respell names for the voice; the book text is never changed
+
+*Accepted, 2026-12-19. User-confirmed.*
+Piper's English voices read romanised Chinese names as English words ("Long
+Chen" as *long chen*, "Zhou" as *zhoo*, "Qi" as *kai*). The fix is a
+per-book **pronunciation list**: written forms (`Long Chen`) and the spellings
+the voice reads instead (`Loong Chun`). This brings forward the roadmap's
+post-V1 "pronunciation dictionaries" item.
+
+* **Respelling, not phonemes.** The bundled Piper ignores eSpeak's `[[…]]`
+  phoneme markup (it spells the letters out), so an ordinary-letters
+  respelling is the only input that works. It also works for any future
+  engine (`docs/spikes/pronunciation.md`).
+* **The author's text is untouched.** `PreparedText` stays exactly as
+  extracted and is what the preview shows (ADR-021 holds: one function
+  produces it). `Lexicon::speak` makes a *spoken copy* just before synthesis.
+  The preview marks matched names using the same `Lexicon::matches`.
+* **Suggestions are automatic.** On import, a deterministic detector
+  (`SUGGESTER_VERSION`) finds the book's pinyin names and proposes respellings.
+  They apply by default; the user edits, ignores or adds entries. The book is
+  its own dictionary: a word counts as English when the book also uses it in
+  lowercase, so nothing is bundled and it works the same on Windows and Linux.
+* **Staleness follows from the hash.** `text_hash` is computed over the spoken
+  copy, so changing an entry flags exactly the chapters whose spoken text
+  changed (ADR-020); nothing is regenerated automatically.
+* **Not cloud TTS.** Cloud voices (ElevenLabs, Gemini) were sampled and read
+  names somewhat better but still guess, at roughly $120–250 per book. Cloud
+  services remain a V1 non-goal.
+
 ### ADR-023: Design direction is "The Bindery"
 
 *Accepted, 2026-12-07.*

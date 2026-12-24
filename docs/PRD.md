@@ -320,6 +320,47 @@ Text cleanup must be conservative. Do not paraphrase, summarize,
 silently omit narrative text, or otherwise alter the author's wording.
 Cleanup should be deterministic and inspectable.
 
+### 6.4a Pronunciation
+
+*Added 2026-12-19 (ADR-024, user-confirmed).* Many target novels are
+translations with romanised Chinese names, which English voices read as
+English words. The user can control how names are spoken without changing
+the book's text.
+
+  -----------------------------------------------------------------------
+  ID                      Priority                Requirement
+  ----------------------- ----------------------- -----------------------
+  PRON-01                 P1                      Keep a pronunciation
+                                                  list per book: a written
+                                                  form and the spelling
+                                                  the voice reads instead.
+
+  PRON-02                 P1                      Suggest entries
+                                                  automatically on import
+                                                  for the book's Chinese
+                                                  (pinyin) names, most
+                                                  used first. Suggestions
+                                                  apply by default.
+
+  PRON-03                 P1                      Let the user edit,
+                                                  ignore, add and remove
+                                                  entries, and hear an
+                                                  entry spoken with the
+                                                  book's voice.
+
+  PRON-04                 P1                      Never change the book's
+                                                  text: the preview shows
+                                                  the author's wording
+                                                  and marks the names the
+                                                  list changes.
+
+  PRON-05                 P1                      Flag finished chapters
+                                                  whose spoken text a
+                                                  change affects as out of
+                                                  date; never remake them
+                                                  automatically.
+  -----------------------------------------------------------------------
+
 ### 6.5 TTS engine and Piper management
 
   ----------------------------------------------------------------------------------

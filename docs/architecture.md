@@ -216,7 +216,9 @@ The preview renders exactly this structure, and the TTS adapter receives
 exactly this structure. That is how the PRD's "preview reflects exactly the
 text passed to TTS" requirement is met: there is one code path.
 `text_hash = sha256(cleaner_version, items, tts_profile_hash)` identifies the
-audio a chapter should have, and is used to detect stale audio (ADR-020).
+audio a chapter should have, and is used to detect stale audio (ADR-020). It is
+computed over the **spoken copy** (§4.5), so a pronunciation change flags
+exactly the chapters whose spoken text changed.
 
 ### 4.4 Output naming (OUT-07/08/09)
 
@@ -231,6 +233,46 @@ appending ` (2)`, ` (3)` and so on. The same sanitiser is used for the book
 folder. A chapter's filename is fixed when its audio completes and stored on
 the job item. Renaming a chapter later changes M4B chapter titles but not
 existing MP3 filenames.
+
+### 4.5 Pronunciation (`pronounce`, versioned `SUGGESTER_VERSION`; ADR-024, PRD §6.4a)
+
+```rust
+pub struct Pronunciation { pub written: String, pub spoken: String }
+pub struct Lexicon { /* validated entries, indexed by first char */ }
+impl Lexicon {
+    pub fn new(entries: Vec<Pronunciation>) -> Result<Self, LexiconError>;
+    pub fn matches(&self, text: &str) -> Vec<LexiconMatch>;   // byte ranges, for the preview
+    pub fn speak(&self, text: &PreparedText) -> PreparedText;   // the spoken copy, for TTS
+}
+pub fn suggest_pronunciations<S: AsRef<str>>(texts: &[S]) -> Vec<Suggestion>;
+```
+
+* **Matching:** whole words (no letter or digit on either side), case-sensitive,
+  leftmost, longest written form first (`Long Chen` before `Long`, `Mrs. Long`
+  before `Long`). Replacements are not re-scanned. Entries are trimmed, at most
+  100 characters, must start and end with a letter or digit, and are unique.
+* **The spoken copy** has the same items as the `PreparedText` with matches
+  replaced. It is made in one place (`n2a-app`) right before a `SynthesisRequest`
+  and before hashing; the preview gets `matches` for the same lexicon.
+* **Suggestions** (`pronounce::suggest`, details in the module docs): runs of
+  1–3 capitalised words that are entirely pinyin, separated by single spaces;
+  at least one word must be non-English (a word is English when ≥ 5% of its
+  uses in the book are lowercase, unless it starts with `zh`, `x` or `q` not
+  followed by `u`) and at least one syllable distinctively Mandarin, a test
+  dropped once the book has 10 such names. Lowercase terms with a foreign
+  initial (`qi`) get their own entry. Laughter (`Haha`) and names used once
+  are ignored. Inside a word, only the first syllable may start with a vowel
+  (pinyin writes `Xi'an`), so `Queen` is rejected.
+* **Respelling** (`pronounce::pinyin`): each syllable is spelled for eSpeak's
+  English rules and syllables are joined with `-` (`Yaoyang` → `Yau-yahng`).
+  Consonant + `y`/`w` clusters that eSpeak spells out are avoided (`Xia` →
+  `Sheeyah`, `Luo` → `Loowaw`). Multi-syllable English words inside a name are
+  kept (`Yao Palace` → `Yau Palace`). Every spelling was checked against
+  Piper's phoneme output (`docs/spikes/pronunciation.md`).
+* **Storage** (T3.3): the `pronunciations` table (§9). Suggestions are stored
+  once at import with `source = 'suggested'`; re-running the suggester only
+  adds new written forms and never overwrites a user's edit or an ignored
+  entry. Ignored entries are kept so they are not suggested again.
 
 ## 5. EPUB processing (`n2a-epub`)
 
@@ -363,7 +405,7 @@ pub trait TtsEngine: Send + Sync {
     fn synthesize(&self, req: &SynthesisRequest, sink: &mut dyn PcmSink,
                   cancel: &CancelToken) -> Result<SynthesisStats, TtsError>;
 }
-pub struct SynthesisRequest { pub voice: VoiceRef, pub text: PreparedText, pub settings: SpeechSettings }
+pub struct SynthesisRequest { pub voice: VoiceRef, pub text: PreparedText, pub settings: SpeechSettings } // text = the spoken copy (§4.5)
 pub struct Capabilities { pub controls: Vec<ControlSpec> }   // key, min, max, step, default, unit
 pub enum ControlKey { Speed, Volume, Pitch, SentencePause, Speaker }
 pub trait PcmSink { fn format(&mut self, sample_rate: u32, channels: u16); fn write(&mut self, s16le: &[u8]) -> io::Result<()>; }
@@ -595,6 +637,11 @@ job_items(job_id TEXT REFERENCES jobs ON DELETE CASCADE, section_id TEXT, ord IN
       aac_path TEXT, mp3_size INTEGER, aac_size INTEGER, duration_ms INTEGER,
       char_count INTEGER, text_hash TEXT, started_at INTEGER, finished_at INTEGER,
       PRIMARY KEY (job_id, section_id))
+pronunciations(book_id TEXT REFERENCES books ON DELETE CASCADE, written TEXT,
+      spoken TEXT, source TEXT,            -- 'suggested' | 'user'
+      ignored INTEGER, occurrences INTEGER, -- uses in the book when suggested
+      updated_at INTEGER, PRIMARY KEY (book_id, written))
+-- books.pronunciation_suggester_version INTEGER: SUGGESTER_VERSION of the last suggestion run
 m4b_builds(id TEXT PK, job_id TEXT REFERENCES jobs ON DELETE CASCADE, status TEXT, path TEXT,
       error TEXT, created_at INTEGER, finished_at INTEGER)
 -- partial unique index: one active job per book, where active = queued, running, paused or blocked
@@ -620,7 +667,8 @@ exported to `apps/desktop/src/bindings/`. `apps/desktop/src/lib/ipc.ts` wraps
 |---|---|
 | Library | `import_epub(path)`, `list_books()`, `get_book(id)`, `remove_book(id, delete_outputs)`, `set_book_output_root(id, path)` |
 | Chapters | `get_chapter_map(book_id)`, `edit_chapter_map(book_id, ChapterEdit)`, `apply_selection(book_id, SelectionOp)`, `redetect_chapters(book_id)`, `get_blocks(book_id, spine_from, spine_to)` |
-| Text | `preview_section(book_id, section_id) -> PreparedTextDto` |
+| Text | `preview_section(book_id, section_id) -> PreparedTextDto` (with lexicon matches per item) |
+| Pronunciation | `list_pronunciations(book_id)`, `set_pronunciation(book_id, written, spoken)`, `ignore_pronunciation(book_id, written, ignored)`, `remove_pronunciation(book_id, written)`, `suggest_pronunciations(book_id)`, `speak_pronunciation(book_id, written)` |
 | TTS | `tts_status()`, `install_managed_piper()`, `set_custom_piper(exe, voice_dirs)`, `voice_catalog(query)`, `refresh_voice_catalog()`, `install_voice(key)`, `remove_voice(key)`, `installed_voices()`, `voice_sample(key, settings)`, `generate_test(book_id, section_id, sample: SampleSpec, profile)` |
 | Jobs | `enqueue_book(book_id, profile, preset)`, `queue()`, `pause_job(id)`, `resume_job(id)`, `cancel_job(id)`, `retry_items(job_id, section_ids?)`, `regenerate_items(job_id, section_ids)`, `stop_after_current(bool)`, `reorder_queue(job_ids)` |
 | Output | `build_m4b(job_id)`, `output_summary(book_id)` |
