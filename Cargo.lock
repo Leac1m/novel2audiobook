@@ -2498,7 +2498,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "n2a-audio",
  "n2a-core",
@@ -2518,7 +2518,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "n2a-core",
  "n2a-fetch",
@@ -2535,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2548,7 +2548,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hex",
  "proptest",
@@ -2563,7 +2563,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "n2a-app",
@@ -2579,7 +2579,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-epub"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hex",
  "insta",
@@ -2599,7 +2599,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-fetch"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "md-5",
@@ -2614,7 +2614,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-jobs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "n2a-audio",
  "n2a-core",
@@ -2632,7 +2632,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "directories",
  "hex",
@@ -2652,7 +2652,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-testkit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tempfile",
  "zip",
@@ -2660,7 +2660,7 @@ dependencies = [
 
 [[package]]
 name = "n2a-tts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "md-5",

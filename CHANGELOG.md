@@ -3,7 +3,7 @@
 What changed for people using the app. The section for a version is shown on its GitHub
 release and inside the app when it offers the update, so write it for readers, as plain text.
 
-## Unreleased
+## 0.2.0
 
 - The app tells you when a new version is available and can update itself. Turn the check off
   in Settings, About.
